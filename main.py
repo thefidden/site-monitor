@@ -264,18 +264,26 @@ async def main():
     TAB_LIMIT = asyncio.Semaphore(MAX_TABS)
 
     async with async_playwright() as playwright:
-        BROWSER_CHROMIUM = await playwright.chromium.launch(headless = False, chromium_sandbox = True)
         try:
+            BROWSER_CHROMIUM = await playwright.chromium.launch(
+                headless = True,
+                chromium_sandbox = True,
+                args = [
+                    '--blink-settings=imagesEnabled=false',
+                    '--autoplay-policy=document-user-activation-required'
+                ]
+            )
             BROWSER_CONTEXT = await BROWSER_CHROMIUM.new_context()
-            try:
-                async with asyncio.TaskGroup() as tasks:
-                    for hostname in HOSTNAMES:
-                        tasks.create_task(check_host(hostname))
-            finally:
-                await BROWSER_CONTEXT.close()
-                BROWSER_CONTEXT = None
+
+            async with asyncio.TaskGroup() as tasks:
+                for hostname in HOSTNAMES:
+                    tasks.create_task(check_host(hostname))
+
         finally:
+            await BROWSER_CONTEXT.close()
             await BROWSER_CHROMIUM.close()
+
+            BROWSER_CONTEXT = None
             BROWSER_CHROMIUM = None
 
 
