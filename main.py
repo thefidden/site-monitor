@@ -80,6 +80,10 @@ class Host:
         pages_matrix: list[list[Page]] = [[root]]
         yield root
 
+        while pages_matrix[-1] and len(pages_matrix) < depth:
+            for page in pages_matrix[-1]:
+                pass
+
         while len(pages_matrix) < depth:
             pages_matrix.append([])
 
