@@ -1,53 +1,30 @@
+from __future__ import annotations
+
 import argparse
 import asyncio
-from typing import Literal
 
-from playwright.async_api import Browser, async_playwright
+from playwright.async_api import async_playwright
 
-from classes import page as page_runtime
 from classes.host import Host
-from classes.requisite import RequisitesCheck, check_requisites
-from utils import print_requisites
-
-BROWSER_CHROMIUM: Browser | None = None
+from classes.const import Const
 
 
-def get_browser(browser: Literal["chromium"]) -> Browser:
-    match browser:
-        case "chromium":
-            if BROWSER_CHROMIUM is None:
-                raise RuntimeError("Браузер Chromium еще не запущен")
-            return BROWSER_CHROMIUM
-
-        case _:
-            raise ValueError("Указано некорректное название браузера")
-
-
-async def check_host(host: Host) -> RequisitesCheck:
-    ip = await asyncio.to_thread(lambda: host.ip)
-
-    print(f"Хост {host.hostname}, IPv4 {ip}:")
-
-    number = 0
-    async for page in host.search_pages():
-        number += 1
-        print(f"{host.hostname} — {number}: {page}")
-
-        await page.load_response()
-
-    return await asyncio.to_thread(
-        check_requisites, host.pages("Internal"), host.inn_trusted, host.ogrn_trusted
-    )
+def print_host(host: Host) -> None:
+    print('Хост', host.hostname)
+    print('\tКол-во страниц:', len(host.pages('all')))
+    print('\tСсылки:', list(host.links))
+    print('\tIPv4:', host.ip)
+    print('\tИНН:', host.check_requisite('inn'))
+    print('\tОГРН:', host.check_requisite('ogrn'))
+    print('\tНазвание компании:', host.check_company_name())
 
 
 async def main(hosts: list[Host]) -> None:
-    global BROWSER_CHROMIUM
-
-    page_runtime.TAB_LIMIT = asyncio.Semaphore(page_runtime.MAX_TABS)
+    Const.TAB_LIMIT = asyncio.Semaphore(Const.MAX_TABS)
 
     async with async_playwright() as playwright:
         try:
-            BROWSER_CHROMIUM = await playwright.chromium.launch(
+            Const.BROWSER_CHROMIUM = await playwright.chromium.launch(
                 headless=False,
                 chromium_sandbox=True,
                 args=[
@@ -70,24 +47,24 @@ async def main(hosts: list[Host]) -> None:
                     '--wm-window-animations-disabled'
                 ]
             )
-            page_runtime.BROWSER_CONTEXT = await BROWSER_CHROMIUM.new_context()
-            checks = await asyncio.gather(*(check_host(host) for host in hosts))
+            Const.BROWSER_CONTEXT = await Const.BROWSER_CHROMIUM.new_context()
 
-            for host, check in zip(hosts, checks, strict=True):
-                print_requisites(host.hostname, check)
-                print()
+            await asyncio.gather(*(host.load_pages(depth=2) for host in hosts))
+            for host in hosts:
+                print_host(host)
 
         except Exception as e:
             print(f'Ошибка выполнения программы: {e}')
 
         finally:
-            if page_runtime.BROWSER_CONTEXT is not None:
-                await page_runtime.BROWSER_CONTEXT.close()
-            if BROWSER_CHROMIUM is not None:
-                await BROWSER_CHROMIUM.close()
+            if Const.BROWSER_CONTEXT is not None:
+                await Const.BROWSER_CONTEXT.close()
+            if Const.BROWSER_CHROMIUM is not None:
+                await Const.BROWSER_CHROMIUM.close()
 
-            page_runtime.BROWSER_CONTEXT = None
-            BROWSER_CHROMIUM = None
+            Const.BROWSER_CONTEXT = None
+            Const.BROWSER_CHROMIUM = None
+            Const.TAB_LIMIT = None
 
 
 if __name__ == "__main__":

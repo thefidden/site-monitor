@@ -1,6 +1,6 @@
 import csv
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import Iterator
 from functools import cached_property
 from io import StringIO
 from pathlib import Path
@@ -9,26 +9,58 @@ from urllib.parse import urlsplit
 
 import dns.resolver
 
+from classes.check_company_name_response import CheckCompanyNameResponse
+from classes.check_requisite_response import CheckRequisiteResponse
+from classes.limited_list import LimitedList
 from classes.page import Page
 
 
 class _AbstractHost(ABC):
-    hostname: str
-
     @abstractmethod
-    def search_pages(self, depth: int = 2) -> AsyncIterator[Page]:
+    async def load_pages(self, depth: int = 2) -> None:
         """Обойти внутренние страницы. Главная страница считается первым уровнем."""
 
     @abstractmethod
-    def owns_url(self, url: str) -> bool: pass
+    def owns_url(self, url: str) -> bool:
+        """Проверить, владеет ли хост указанным URL."""
 
     @abstractmethod
-    def pages(self, page_type: Literal["All", "Internal", "External"] = "All") -> list[Page]:
+    def pages(self, page_type: Literal["all", "internal", "external"] = "all") -> list[Page]:
         """Вернуть найденные страницы выбранного типа."""
 
     @property
     @abstractmethod
-    def ip(self) -> str: pass
+    def ip(self) -> str:
+        """Вернуть IP-адрес хоста."""
+
+    @property
+    @abstractmethod
+    def links(self) -> Iterator[str]:
+        """
+        Вернуть ссылки, найденные на страницах сайта компании.
+        :return: Генератор ссылок
+        """
+
+    @abstractmethod
+    def check_requisite(self, requisite: Literal['inn', 'ogrn']) -> CheckRequisiteResponse:
+        """
+        Функция для проверки указанного реквизита: ИНН или ОГРН.
+
+        :return: Результат проверки: `Совпадает`, если какая-либо страница содержит
+            указанный реквизит хоста; `Не совпадает`, если ни одна страница не содержит
+            указанный реквизит, но найден другой; `Не найдено`, если на страницах хоста
+            не найдено ни одного значения реквизита.
+        """
+
+    @abstractmethod
+    def check_company_name(self) -> CheckCompanyNameResponse:
+        """
+        Функция для проверки присутствия названия компании на сайте.
+
+        :return: Результат проверки: `Содержит`, если какая-либо страница содержит
+            указанное название компании; `Не содержит`, если ни одна страница не содержит
+            указанное название компании.
+        """
 
     @abstractmethod
     def __eq__(self, other: object) -> bool: pass
@@ -41,14 +73,23 @@ class _AbstractHost(ABC):
 
     @classmethod
     @abstractmethod
-    def get_all_instances(cls) -> Iterator[Self]: pass
+    def get_all_instances(cls) -> Iterator[Self]:
+        """
+        Вернуть все экземпляры класса `Host`.
+
+        :return: Итератор экземпляров класса `Host`
+        """
 
     @classmethod
     @abstractmethod
     def import_csv_bulk(
             cls, csv_path: str, encoding: str | None = None
     ) -> Iterator[Self]:
-        pass
+        """
+        Импортировать данные для экземпляров класса `Host` из CSV-файла.
+
+        :return: Итератор экземпляров класса `Host`
+        """
 
 
 class Host(_AbstractHost):
@@ -57,39 +98,48 @@ class Host(_AbstractHost):
     def __init__(
             self,
             hostname: str,
-            company_trusted: str = "",
-            inn_trusted: str = "",
-            ogrn_trusted: str = "",
+            company: str = "",
+            inn: str = "",
+            ogrn: str = "",
+            page_number_limit: int = 50
     ):
         self.hostname: str = hostname
 
-        self.company_trusted: str = company_trusted
-        self.inn_trusted: str = inn_trusted
-        self.ogrn_trusted: str = ogrn_trusted
+        self.company: str = company
+        self.inn: str = inn
+        self.ogrn: str = ogrn
 
         self._pages: list[Page] = []
+        self._internal_pages: LimitedList[Page] = LimitedList(page_number_limit)
 
         Host._instances.append(self)
 
-    async def search_pages(self, depth: int = 2) -> AsyncIterator[Page]:
+    async def load_pages(self, depth: int = 2) -> None:
         if depth < 1:
             raise ValueError("Глубина поиска должна быть не меньше 1")
 
         root: Page = Page(f"https://{self.hostname}/", self)
+        await root.load_response()
+
         self._pages = [root]
+        self._internal_pages.clear()
+        self._internal_pages.append(root)
 
         discovered: set[Page] = {root}
         pages_matrix: list[list[Page]] = [[root]]
 
         for _ in range(depth):
             for page in pages_matrix[-1]:
-                yield page
+                print(f'Хост {self.hostname}: найдена страница {page.url}')
 
             if len(pages_matrix) < depth:
                 pages_matrix.append([])
 
                 for page in pages_matrix[-2]:
-                    for link in (await page.links_in_page):
+                    for link in page.links_in_page:
+                        if self._internal_pages.limit_reached:
+                            break
+
                         candidate = Page(link, self)
 
                         if candidate in discovered:
@@ -99,19 +149,26 @@ class Host(_AbstractHost):
                         self._pages.append(candidate)
 
                         if candidate.is_internal:
+                            await candidate.load_response()
+                            self._internal_pages.append(candidate)
                             pages_matrix[-1].append(candidate)
 
     def pages(
-            self, page_type: Literal["All", "Internal", "External"] = "All"
+            self, page_type: Literal["all", "internal", "external"] = "all"
     ) -> list[Page]:
-        match page_type:
-            case "All":
-                return self._pages.copy()
-            case "Internal":
-                return [page for page in self._pages if page.is_internal]
-            case "External":
-                return [page for page in self._pages if page.is_external]
-        raise ValueError(f"Неизвестный тип страниц: {page_type}")
+        try:
+            match page_type:
+                case "all":
+                    return self._pages.copy()
+                case "internal":
+                    return [page for page in self._pages if page.is_internal]
+                case "external":
+                    return [page for page in self._pages if page.is_external]
+                case _:
+                    raise ValueError(f"Указан неизвестный тип страниц: {page_type}")
+
+        except Exception as e:
+            print(f'Ошибка Host().pages: {e}')
 
     @cached_property
     def ip(self) -> str:
@@ -130,6 +187,60 @@ class Host(_AbstractHost):
     def owns_url(self, url: str) -> bool:
         hostname = urlsplit(url).hostname or ""
         return hostname.encode("idna").decode("ascii").removeprefix("www.") == self._hostname_ascii
+
+    def check_requisite(self, requisite: Literal['inn', 'ogrn']) -> CheckRequisiteResponse:
+        try:
+            if requisite == 'inn' and not self.inn: raise ValueError('Не указан ИНН компании')
+            if requisite == 'ogrn' and not self.ogrn: raise ValueError('Не указан ОГРН компании')
+
+            result = CheckRequisiteResponse('', '', 'Не найден')
+
+            # Проверка страниц на содержание ИНН или ОГРН
+            for page in self.pages('internal'):
+                inn_found = page.inn_found
+                ogrn_found = page.ogrn_found
+
+                if (
+                        (requisite == 'inn' and inn_found == self.inn) or
+                        (requisite == 'ogrn' and ogrn_found == self.ogrn)
+                ):
+                    return CheckRequisiteResponse(
+                        inn_found if requisite == 'inn' else ogrn_found,
+                        page.url,
+                        'Совпадает'
+                    )
+                elif (
+                        (requisite == 'inn' and inn_found) or
+                        (requisite == 'ogrn' and ogrn_found)
+                ):
+                    result = CheckRequisiteResponse(
+                        inn_found if requisite == 'inn' else ogrn_found,
+                        page.url,
+                        'Не совпадает',
+                    )
+
+            return result
+
+        except Exception as e:
+            print(f'Ошибка Host().check_requisite: {e}')
+
+
+    def check_company_name(self) -> CheckCompanyNameResponse:
+        for page in self._internal_pages:
+            if page.contains_company_name:
+                return CheckCompanyNameResponse('Содержит', page.url)
+
+        return CheckCompanyNameResponse('Не содержит', '')
+
+    @property
+    def links(self) -> Iterator[str]:
+        discovered: set[str] = set()
+
+        for page in self.pages('internal'):
+            for link in page.links_in_page:
+                if link not in discovered:
+                    discovered.add(link)
+                    yield link
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Host) and self.hostname == other.hostname
@@ -167,7 +278,7 @@ class Host(_AbstractHost):
             if row:
                 yield cls(
                     hostname=row[1].strip(),
-                    company_trusted=row[0].strip(),
-                    inn_trusted=row[4].strip(),
-                    ogrn_trusted=row[5].strip(),
+                    company=row[0].strip(),
+                    inn=row[4].strip(),
+                    ogrn=row[5].strip(),
                 )

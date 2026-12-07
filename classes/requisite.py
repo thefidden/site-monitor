@@ -3,8 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from requisite_search import find_requisite
-from utils import normalize_number
+from utils import normalize_number, find_requisite
 
 if TYPE_CHECKING:
     from classes.page import Page
@@ -30,11 +29,11 @@ class RequisitesCheck(NamedTuple):
 
 def check_requisites(pages: Iterable[Page], inn_trusted: str, ogrn_trusted: str) -> RequisitesCheck:
     """Сверить реквизиты загруженных страниц с данными CSV."""
-    fields: tuple[tuple[Literal["INN", "OGRN"], str, str], ...] = (
-        ("INN", inn_trusted, "Налоговый номер"),
-        ("OGRN", ogrn_trusted, "Регистрационный номер"),
+    fields: tuple[tuple[Literal["inn", "ogrn"], str, str], ...] = (
+        ("inn", inn_trusted, "Налоговый номер"),
+        ("ogrn", ogrn_trusted, "Регистрационный номер"),
     )
-    sources: dict[str, dict[Requisite, list[str]]] = {"INN": {}, "OGRN": {}}
+    sources: dict[str, dict[Requisite, list[str]]] = {"inn": {}, "ogrn": {}}
     for page in pages:
         response = page.response
         if response is None or response.status_code != 200:
@@ -42,7 +41,7 @@ def check_requisites(pages: Iterable[Page], inn_trusted: str, ogrn_trusted: str)
         html = page.html
         for kind, _, label in fields:
             if number := find_requisite(html, kind):
-                item = Requisite(kind.lower(), label, number)
+                item = Requisite(kind, label, number)
                 sources[kind].setdefault(item, []).append(response.url)
 
     checks: dict[str, RequisiteCheck] = {}
@@ -58,9 +57,9 @@ def check_requisites(pages: Iterable[Page], inn_trusted: str, ogrn_trusted: str)
         elif matches:
             status = "Совпадает"
         else:
-            if kind == "INN":
+            if kind == "inn":
                 matches = {
-                    item: urls for item, urls in sources["OGRN"].items()
+                    item: urls for item, urls in sources["ogrn"].items()
                     if normalize_number(item.number) == expected
                 }
                 found.update(matches)
@@ -73,4 +72,4 @@ def check_requisites(pages: Iterable[Page], inn_trusted: str, ogrn_trusted: str)
 
         checks[kind] = RequisiteCheck(trusted, status, found, matches)
 
-    return RequisitesCheck(checks["INN"], checks["OGRN"])
+    return RequisitesCheck(checks["inn"], checks["ogrn"])
