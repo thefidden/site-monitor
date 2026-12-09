@@ -4,10 +4,11 @@ class LimitedList(list):
         super().__init__()
         self.extend(iterable)
 
-    def append(self, __object):
-        if len(self) >= self.max_len:
-            return
-        super().append(__object)
+    def append(self, __object) -> 'LimitedList':
+        if len(self) < self.max_len:
+            super().append(__object)
+
+        return self
 
     @property
     def limit_reached(self) -> bool:

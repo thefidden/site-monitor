@@ -15,6 +15,7 @@ from w3lib.url import canonicalize_url
 from classes.const import Const
 
 
+
 def file_age_hours(path: str | Path) -> float:
     """Вернуть число часов с последнего изменения файла."""
     return (time.time() - Path(path).stat().st_mtime) / 3600
@@ -38,19 +39,21 @@ def normalize_url(url: str, hostname: str) -> str:
 
 
 def contains_company_name(html: str, company_name: str) -> bool:
-    """Проверить наличие полного названия компании в коде или тексте HTML.
+    """Проверить наличие названия компании в коде или тексте HTML.
 
     Регистр, двойные кавычки, пробельные символы и варианты дефиса не влияют
-    на совпадение. Все слова названия, включая правовую форму, обязательны.
+    на совпадение. Известные юридические формы по краям названия необязательны.
+    Остальные слова должны совпадать целиком и в том же порядке.
 
     :param html: HTML-код страницы
     :param company_name: Название компании
     :return: Логическое значение, отражающее присутствие названия компании в HTML-коде
     """
 
-    separator = r'[\s"«»„“”‟]+'
-    dash = r"[-‐‑‒–—−]"
+    separator = Const.COMPANY_NAME_SEPARATOR
+    dash = Const.COMPANY_NAME_DASH
     name = re.sub(separator, " ", normalize("NFC", company_name).casefold()).strip()
+    name = Const.COMPANY_LEGAL_FORM_EDGES.sub("", name)
 
     if not name or not html.strip():
         return False
@@ -139,10 +142,10 @@ def find_requisite(html: str, kind: Literal["inn", "ogrn"]) -> str:
         node.tail = "\n" + (node.tail or "")
 
     registration = ""
-    for match in Const._REQUISITE.finditer(body.text_content()):
+    for match in Const.REQUISITE.finditer(body.text_content()):
         label = match["label"]
-        inn = Const._INN.search(label) is not None
-        ogrn = Const._OGRN.search(label) is not None
+        inn = Const.INN.search(label) is not None
+        ogrn = Const.OGRN.search(label) is not None
         number = "".join(match["number"].split())
         if sum(digit.isdecimal() for digit in number) < 6 or (inn and ogrn):
             continue
@@ -154,3 +157,94 @@ def find_requisite(html: str, kind: Literal["inn", "ogrn"]) -> str:
             registration = registration or number
 
     return registration
+
+
+def contains_payment_rules(html: str) -> bool:
+    """Проверить, описаны ли в HTML способы, порядок или условия оплаты.
+
+    Учитываются, например, способы расчётов, предоплата и сроки платежа.
+    Одна ссылка, заголовок раздела или кнопка оплаты сами по себе не считаются
+    правилами. Содержимое внешних документов и скриптов не загружается.
+    """
+    if not html.strip():
+        return False
+
+    try:
+        parser = lxml_html.HTMLParser(encoding="utf-8")
+        body = lxml_html.document_fromstring(
+            html.encode("utf-8", errors="replace"), parser=parser
+        ).find("body")
+    except etree.ParserError:
+        return False
+    if body is None:
+        return False
+
+    parts: list[str] = []
+    walk = etree.iterwalk(body, events=("start", "end", "comment", "pi"))
+    skipped = False
+
+    for event, node in walk:
+        tag = node.tag
+        if event == "start":
+            role = node.get("role")
+            skipped = (
+                    tag in Const.PAYMENT_IGNORED
+                    or role == "navigation"
+                    or node.get("itemprop") in {"review", "reviewBody"}
+            )
+            if not skipped and (tag in {"a", "button"} or role == "button"):
+                label = " ".join(node.text_content().split())
+                # Сохраняем названия способов оплаты в ссылках внутри фразы
+                # и вопросы FAQ, разметка которых использует кнопку.
+                if tag == "a":
+                    skipped = re.fullmatch(Const.PAYMENT_METHOD, label, re.IGNORECASE) is None
+                else:
+                    skipped = Const.PAYMENT_HEADING.fullmatch(label) is None
+            if skipped:
+                walk.skip_subtree()
+                continue
+            if tag in Const.PAYMENT_SECTION_BREAKS:
+                parts.extend((Const.PAYMENT_BOUNDARY, Const.PAYMENT_SECTION_MARK))
+            elif tag in Const.PAYMENT_TITLES:
+                parts.extend((Const.PAYMENT_BOUNDARY, Const.PAYMENT_TITLE_MARK))
+            elif tag in Const.PAYMENT_BLOCKS:
+                parts.append(Const.PAYMENT_BOUNDARY)
+            if node.text:
+                parts.append(node.text)
+        else:
+            if event == "end" and not skipped:
+                if tag in Const.PAYMENT_SECTION_BREAKS:
+                    parts.extend((Const.PAYMENT_BOUNDARY, Const.PAYMENT_SECTION_MARK, Const.PAYMENT_BOUNDARY))
+                elif tag in Const.PAYMENT_BLOCKS or tag in Const.PAYMENT_TITLES:
+                    parts.append(Const.PAYMENT_BOUNDARY)
+            skipped = False
+            if node.tail:
+                parts.append(node.tail)
+
+    remaining = 0
+    for fragment in "".join(parts).split(Const.PAYMENT_BOUNDARY):
+        if fragment.startswith(Const.PAYMENT_SECTION_MARK):
+            remaining = 0
+        block = " ".join(fragment.split())
+        if not block:
+            continue
+        if fragment.startswith(Const.PAYMENT_TITLE_MARK):
+            if remaining and re.fullmatch(Const.PAYMENT_METHOD, block, re.IGNORECASE):
+                return True
+            remaining = 0
+        # Номер пункта оферты внутри предложения не завершает фразу.
+        block = Const.PAYMENT_CLAUSE_NUMBER.sub("", block)
+        if Const.PAYMENT_HEADING.fullmatch(block):
+            remaining = 3
+            continue
+        title, colon, detail = block.partition(":")
+        if colon and Const.PAYMENT_HEADING.fullmatch(title) and Const.PAYMENT_DETAIL.search(detail):
+            return True
+        if Const.PAYMENT_RULE.search(block):
+            return True
+        if remaining:
+            remaining -= 1
+            # Вопрос о способах оплаты без ответа не является правилом.
+            if not block.endswith("?") and Const.PAYMENT_DETAIL.search(block):
+                return True
+    return False

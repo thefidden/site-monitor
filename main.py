@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, Route
 
 from classes.host import Host
 from classes.const import Const
@@ -11,12 +11,22 @@ from classes.const import Const
 
 def print_host(host: Host) -> None:
     print('Хост', host.hostname)
-    print('\tКол-во страниц:', len(host.pages('all')))
-    print('\tСсылки:', list(host.links))
+    print('\tСканировано внутренних страниц:', len(host.pages('all')))
     print('\tIPv4:', host.ip)
     print('\tИНН:', host.check_requisite('inn'))
     print('\tОГРН:', host.check_requisite('ogrn'))
-    print('\tНазвание компании:', host.check_company_name())
+    print('\tНазвание компании:', host.contains_company_name)
+    print('\tПравила оплаты:', host.contains_payment_rules)
+    print('\tСсылки:', list(host.links)[:50])
+
+    # for number, link in enumerate(host.links, 1):
+    #     print(f'\t\t{number}: {link}')
+
+async def block_unneeded_resources(route: Route) -> None:
+    if route.request.resource_type in {'media', 'image', 'stylesheet', 'font'}:
+        await route.abort()
+    else:
+        await route.continue_()
 
 
 async def main(hosts: list[Host]) -> None:
@@ -47,9 +57,19 @@ async def main(hosts: list[Host]) -> None:
                     '--wm-window-animations-disabled'
                 ]
             )
-            Const.BROWSER_CONTEXT = await Const.BROWSER_CHROMIUM.new_context()
+            Const.BROWSER_CONTEXT = await Const.BROWSER_CHROMIUM.new_context(
+                service_workers='block'
+            )
+            await Const.BROWSER_CONTEXT.route('**/*', block_unneeded_resources)
 
-            await asyncio.gather(*(host.load_pages(depth=2) for host in hosts))
+            await asyncio.gather(
+                *(
+                    task
+                    for host in hosts
+                    for task in (host.resolve_dns(), host.load_pages(max_pages=25))
+                )
+            )
+
             for host in hosts:
                 print_host(host)
 

@@ -1,31 +1,29 @@
 from __future__ import annotations
 
 import json
-import re
-import time
-import random
 from abc import ABC, abstractmethod
 from functools import cached_property
+from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
-from playwright.async_api import Error
 from w3lib.url import canonicalize_url
 
 from classes.page_response import PageResponse
-from classes.const import Const
-from utils import find_requisite, contains_company_name
+from classes.page_response_loader import load_response
+from utils import find_requisite, contains_company_name, contains_payment_rules
 
 if TYPE_CHECKING:
     from classes.host import Host
 
+__all__ = ['Page']
 
 
 class _AbstractPage(ABC):
     @abstractmethod
-    async def load_response(self, attempts: int) -> Literal['Success', 'Failure']:
+    async def load_response(self) -> Literal['Success', 'Failure']:
         """Загрузить ответ от страницы.
 
         :return: `Success`, если ответ получен, иначе `Failure`.
@@ -63,7 +61,13 @@ class _AbstractPage(ABC):
 
     @property
     @abstractmethod
-    def contains_company_name(self) -> bool: pass
+    def contains_company_name(self) -> bool:
+        """Определить наличие названия компании на сайте"""
+
+    @property
+    @abstractmethod
+    def contains_payment_rules(self) -> bool:
+        """Определить наличие правил оплаты на сайте"""
 
     @abstractmethod
     def _normalize_url(self) -> None:
@@ -93,56 +97,20 @@ class Page(_AbstractPage):
 
         self._normalize_url()
 
-    async def load_response(self, attempts: int = 5) -> Literal['Success', 'Failure']:
+    async def load_response(self) -> Literal['Success', 'Failure']:
         if self.is_external:
             return 'Failure'
 
         if self.response is not None:
             return 'Success'
 
-        try:
-            async with Const.TAB_LIMIT:
-                if Const.BROWSER_CONTEXT is None:
-                    raise RuntimeError("Контекст браузера еще не создан")
+        response: PageResponse | None = await load_response(self.url, self.host.hostname)
 
-                for attempt in range(5):
-                    print(f'Получение ответа от {self.url} | Попытка {attempt}')
+        if response is None:
+            return 'Failure'
 
-                    try:
-                        tab = await Const.BROWSER_CONTEXT.new_page()
-                        await tab.route(
-                            "**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,mp4}",
-                            lambda route: route.abort(),
-                        )
-                        response = await tab.goto(self.url, wait_until="domcontentloaded", timeout=15000)
-
-                        if response is not None:
-                            page_response = PageResponse(
-                                status_code=response.status,
-                                base_url=await tab.evaluate("document.baseURI"),
-                                url=response.url,
-                                html=await tab.content()
-                            )
-
-                            if page_response.status_code == 200 and self.host.owns_url(page_response.url):
-                                self._save_response(page_response)
-
-                            return 'Success'
-
-                    finally:
-                        await tab.close()
-
-                else:
-                    print(f'Не удалось получить ответ от {self.url} за {attempts} попыток')
-                    sleep_time = random.randint(15, 20)
-                    time.sleep(sleep_time)
-                    return await self.load_response()
-
-        except Error as e:
-            print(f"Ошибка получения ответа от {self.url}:")
-            print(f"\t{e}")
-
-        return 'Failure'
+        self._save_response(response)
+        return 'Success'
 
     @cached_property
     def is_external(self) -> bool:
@@ -179,14 +147,15 @@ class Page(_AbstractPage):
         result: list[str] = []
 
         try:
+            response = self.response
             if (
-                    self.response is None
-                    or self.response.status_code != 200
-                    or not self.host.owns_url(self.response.url)
+                    response is None
+                    or response.status_code != 200
+                    or not self.host.owns_url(response.url)
             ):
                 return []
 
-            soup = BeautifulSoup(self.response.html, "lxml")
+            soup = BeautifulSoup(response.html, "lxml")
 
             for tag in soup.select("a[href], div[href], div[data-download-url]"):
                 value = (
@@ -202,7 +171,7 @@ class Page(_AbstractPage):
                 ):
                     continue
 
-                url = urljoin(self.response.base_url, value)
+                url = urljoin(response.base_url, value)
 
                 if urlsplit(url).scheme in {"http", "https"}:
                     result.append(url)
@@ -214,15 +183,33 @@ class Page(_AbstractPage):
 
     @property
     def inn_found(self) -> str:
-        return find_requisite(self.response.html, 'inn')
+        try:
+            return find_requisite(self.response.html, 'inn')
+        except Exception as e:
+            return ''
 
     @property
     def ogrn_found(self) -> str:
-        return find_requisite(self.response.html, 'ogrn')
+        try:
+            return find_requisite(self.response.html, 'ogrn')
+        except Exception as e:
+            return ''
 
     @property
     def contains_company_name(self) -> bool:
-        return contains_company_name(self.response.html, self.host.company)
+        try:
+            return contains_company_name(self.response.html, self.host.company)
+        except Exception as e:
+            # print(f'Ошибка Page().contains_company_name: {e}')
+            return False
+
+    @property
+    def contains_payment_rules(self) -> bool:
+        try:
+            return contains_payment_rules(self.response.html)
+        except Exception as e:
+            # print(f'Ошибка Page().contains_payment_rules: {e}')
+            return False
 
     def _normalize_url(self) -> None:
         if self.url.startswith("/"):
@@ -266,15 +253,8 @@ class Page(_AbstractPage):
 
     @property
     def _response_path(self) -> str:
-        name = self.url.replace(":", "-")
-
-        while '//' in name:
-            name = name.replace('//', '/')
-
-        name = name.replace('/', '-')
-        name = re.sub(r'[<>"\\|?*]', lambda match: f"%{ord(match[0]):02X}", name)
-        path = Path("response", self.host.hostname, f"{name}.json")
-
+        url_hash = sha256(self.url.encode("utf-8")).hexdigest()
+        path = Path("response", self.host.hostname, f"{url_hash}.json")
         return str(path.resolve())
 
     def __eq__(self, other: object) -> bool:
