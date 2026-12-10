@@ -11,7 +11,7 @@ from classes.const import Const
 
 def print_host(host: Host) -> None:
     print('Хост', host.hostname)
-    print('\tСканировано внутренних страниц:', len(host.pages('all')))
+    print('\tСканировано внутренних страниц:', len(host.pages('internal')))
     print('\tIPv4:', host.ip)
     print('\tИНН:', host.check_requisite('inn'))
     print('\tОГРН:', host.check_requisite('ogrn'))
@@ -22,12 +22,6 @@ def print_host(host: Host) -> None:
     # for number, link in enumerate(host.links, 1):
     #     print(f'\t\t{number}: {link}')
 
-async def block_unneeded_resources(route: Route) -> None:
-    if route.request.resource_type in {'media', 'image', 'stylesheet', 'font'}:
-        await route.abort()
-    else:
-        await route.continue_()
-
 
 async def main(hosts: list[Host]) -> None:
     Const.TAB_LIMIT = asyncio.Semaphore(Const.MAX_TABS)
@@ -35,7 +29,7 @@ async def main(hosts: list[Host]) -> None:
     async with async_playwright() as playwright:
         try:
             Const.BROWSER_CHROMIUM = await playwright.chromium.launch(
-                headless=False,
+                headless=True,
                 chromium_sandbox=True,
                 args=[
                     '--blink-settings=imagesEnabled=false',
@@ -57,10 +51,6 @@ async def main(hosts: list[Host]) -> None:
                     '--wm-window-animations-disabled'
                 ]
             )
-            Const.BROWSER_CONTEXT = await Const.BROWSER_CHROMIUM.new_context(
-                service_workers='block'
-            )
-            await Const.BROWSER_CONTEXT.route('**/*', block_unneeded_resources)
 
             await asyncio.gather(
                 *(
