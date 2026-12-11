@@ -1,0 +1,387 @@
+D:\Profiles\user-04\Desktop\site-monitor\venv\Scripts\python.exe D:\Profiles\user-04\Desktop\site-monitor\main.py
+Определение IPv4 хоста trevix.cards
+Определение IPv4 хоста creamflowers.com
+Определение IPv4 хоста donatov.net
+Определение IPv4 хоста playerok.com
+Определение IPv4 хоста shop.валютикс.рф
+Определение IPv4 хоста valutix.kz
+Определение IPv4 хоста paytool.ru
+Определение IPv4 хоста cards.chocopay.io
+Определение IPv4 хоста rushb.ru
+Определение IPv4 хоста likeraptoreu.com
+Определение IPv4 хоста libryonix.com
+Определение IPv4 хоста visualiqa.com
+Определение IPv4 хоста paygames.org
+Определение IPv4 хоста steambalance.cc
+URL https://steambalance.cc/c/4492 | Попытка 1
+Определение IPv4 хоста keysforgamers.com
+URL https://keysforgamers.com/ | Попытка 1
+Определение IPv4 хоста topit.store
+Определение IPv4 хоста aiventrue.com
+Определение IPv4 хоста uptrader.pro
+URL https://uptrader.pro/ | Попытка 1
+Определение IPv4 хоста newwave.travel
+URL https://newwave.travel/ | Попытка 1
+Определение IPv4 хоста redtixx.com
+Смена прокси для steambalance.cc: None
+Смена прокси для keysforgamers.com: None
+Смена прокси для uptrader.pro: None
+Смена прокси для newwave.travel: None
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50650'}
+URL https://steambalance.cc/c/4492 | Попытка 2
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50750'}
+URL https://steambalance.cc/c/4492 | Попытка 3
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50650'}
+URL https://uptrader.pro/ | Попытка 2
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50550'}
+URL https://steambalance.cc/c/4492 | Попытка 4
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50650'}
+URL https://keysforgamers.com/ | Попытка 2
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50650'}
+URL https://newwave.travel/ | Попытка 2
+Смена прокси для steambalance.cc: None
+URL https://steambalance.cc/c/4492 | Попытка 5
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50650'}
+URL https://steambalance.cc/c/4492 | Попытка 6
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50750'}
+URL https://steambalance.cc/c/4492 | Попытка 7
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50750'}
+URL https://uptrader.pro/ | Попытка 3
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50750'}
+URL https://keysforgamers.com/ | Попытка 3
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50750'}
+URL https://newwave.travel/ | Попытка 3
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50550'}
+URL https://steambalance.cc/c/4492 | Попытка 8
+Смена прокси для steambalance.cc: None
+URL https://steambalance.cc/c/4492 | Попытка 9
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50650'}
+URL https://steambalance.cc/c/4492 | Попытка 10
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50550'}
+URL https://keysforgamers.com/ | Попытка 4
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50550'}
+URL https://uptrader.pro/ | Попытка 4
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50550'}
+URL https://newwave.travel/ | Попытка 4
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50750'}
+URL https://steambalance.cc/c/4492 | Попытка 11
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50550'}
+URL https://steambalance.cc/c/4492 | Попытка 12
+Смена прокси для keysforgamers.com: None
+URL https://keysforgamers.com/ | Попытка 5
+Смена прокси для uptrader.pro: None
+URL https://uptrader.pro/ | Попытка 5
+Смена прокси для newwave.travel: None
+URL https://newwave.travel/ | Попытка 5
+Смена прокси для steambalance.cc: None
+URL https://steambalance.cc/c/4492 | Не удалось получить ответ за 12 попыток
+URL https://steambalance.cc/c/4492 | Попытка 1
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50650'}
+URL https://steambalance.cc/c/4492 | Попытка 2
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50750'}
+URL https://steambalance.cc/c/4492 | Попытка 3
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50650'}
+URL https://keysforgamers.com/ | Попытка 6
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50650'}
+URL https://uptrader.pro/ | Попытка 6
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50650'}
+URL https://newwave.travel/ | Попытка 6
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50550'}
+URL https://steambalance.cc/c/4492 | Попытка 4
+Смена прокси для steambalance.cc: None
+URL https://steambalance.cc/c/4492 | Попытка 5
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50650'}
+URL https://steambalance.cc/c/4492 | Попытка 6
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50750'}
+URL https://keysforgamers.com/ | Попытка 7
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50750'}
+URL https://uptrader.pro/ | Попытка 7
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50550'}
+URL https://keysforgamers.com/ | Попытка 8
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50750'}
+URL https://steambalance.cc/c/4492 | Попытка 7
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50750'}
+URL https://newwave.travel/ | Попытка 7
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50550'}
+URL https://steambalance.cc/c/4492 | Попытка 8
+Смена прокси для steambalance.cc: None
+URL https://steambalance.cc/c/4492 | Попытка 9
+Смена прокси для keysforgamers.com: None
+URL https://keysforgamers.com/ | Попытка 9
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50550'}
+URL https://uptrader.pro/ | Попытка 8
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50550'}
+URL https://newwave.travel/ | Попытка 8
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50650'}
+URL https://steambalance.cc/c/4492 | Попытка 10
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50750'}
+URL https://steambalance.cc/c/4492 | Попытка 11
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50650'}
+URL https://keysforgamers.com/ | Попытка 10
+Смена прокси для uptrader.pro: None
+URL https://uptrader.pro/ | Попытка 9
+Смена прокси для steambalance.cc: {'server': 'http://127.0.0.1:50550'}
+URL https://steambalance.cc/c/4492 | Попытка 12
+Смена прокси для newwave.travel: None
+URL https://newwave.travel/ | Попытка 9
+Смена прокси для steambalance.cc: None
+URL https://steambalance.cc/c/4492 | Не удалось получить ответ за 12 попыток
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50650'}
+URL https://uptrader.pro/ | Попытка 10
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50650'}
+URL https://newwave.travel/ | Попытка 10
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50750'}
+URL https://keysforgamers.com/ | Попытка 11
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50750'}
+URL https://newwave.travel/ | Попытка 11
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50750'}
+URL https://uptrader.pro/ | Попытка 11
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50550'}
+URL https://keysforgamers.com/ | Попытка 12
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50550'}
+URL https://uptrader.pro/ | Попытка 12
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50550'}
+URL https://newwave.travel/ | Попытка 12
+Смена прокси для keysforgamers.com: None
+URL https://keysforgamers.com/ | Не удалось получить ответ за 12 попыток
+URL https://keysforgamers.com/ | Попытка 1
+Смена прокси для uptrader.pro: None
+URL https://uptrader.pro/ | Не удалось получить ответ за 12 попыток
+URL https://uptrader.pro/ | Попытка 1
+Смена прокси для newwave.travel: None
+URL https://newwave.travel/ | Не удалось получить ответ за 12 попыток
+URL https://newwave.travel/ | Попытка 1
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50650'}
+URL https://keysforgamers.com/ | Попытка 2
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50650'}
+URL https://uptrader.pro/ | Попытка 2
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50650'}
+URL https://newwave.travel/ | Попытка 2
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50750'}
+URL https://keysforgamers.com/ | Попытка 3
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50750'}
+URL https://uptrader.pro/ | Попытка 3
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50750'}
+URL https://newwave.travel/ | Попытка 3
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50550'}
+URL https://uptrader.pro/ | Попытка 4
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50550'}
+URL https://keysforgamers.com/ | Попытка 4
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50550'}
+URL https://newwave.travel/ | Попытка 4
+Смена прокси для uptrader.pro: None
+URL https://uptrader.pro/ | Попытка 5
+Смена прокси для keysforgamers.com: None
+URL https://keysforgamers.com/ | Попытка 5
+Смена прокси для newwave.travel: None
+URL https://newwave.travel/ | Попытка 5
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50650'}
+URL https://uptrader.pro/ | Попытка 6
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50650'}
+URL https://keysforgamers.com/ | Попытка 6
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50650'}
+URL https://newwave.travel/ | Попытка 6
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50750'}
+URL https://uptrader.pro/ | Попытка 7
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50750'}
+URL https://keysforgamers.com/ | Попытка 7
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50750'}
+URL https://newwave.travel/ | Попытка 7
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50550'}
+URL https://uptrader.pro/ | Попытка 8
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50550'}
+URL https://keysforgamers.com/ | Попытка 8
+Смена прокси для uptrader.pro: None
+URL https://uptrader.pro/ | Попытка 9
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50550'}
+URL https://newwave.travel/ | Попытка 8
+Смена прокси для keysforgamers.com: None
+URL https://keysforgamers.com/ | Попытка 9
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50650'}
+URL https://uptrader.pro/ | Попытка 10
+Смена прокси для newwave.travel: None
+URL https://newwave.travel/ | Попытка 9
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50650'}
+URL https://keysforgamers.com/ | Попытка 10
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50750'}
+URL https://uptrader.pro/ | Попытка 11
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50650'}
+URL https://newwave.travel/ | Попытка 10
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50750'}
+URL https://keysforgamers.com/ | Попытка 11
+Смена прокси для uptrader.pro: {'server': 'http://127.0.0.1:50550'}
+URL https://uptrader.pro/ | Попытка 12
+Смена прокси для keysforgamers.com: {'server': 'http://127.0.0.1:50550'}
+URL https://keysforgamers.com/ | Попытка 12
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50750'}
+URL https://newwave.travel/ | Попытка 11
+Смена прокси для uptrader.pro: None
+URL https://uptrader.pro/ | Не удалось получить ответ за 12 попыток
+Смена прокси для keysforgamers.com: None
+URL https://keysforgamers.com/ | Не удалось получить ответ за 12 попыток
+Смена прокси для newwave.travel: {'server': 'http://127.0.0.1:50550'}
+URL https://newwave.travel/ | Попытка 12
+Смена прокси для newwave.travel: None
+URL https://newwave.travel/ | Не удалось получить ответ за 12 попыток
+Хост trevix.cards
+	Сканировано внутренних страниц: 5
+	IPv4: 93.180.131.47
+	ИНН: {'value': '5190088754', 'evidence': 'https://trevix.cards/affiliate', 'result': 'Не совпадает'}
+	ОГРН: {'value': '79639644', 'evidence': 'https://trevix.cards/terms', 'result': 'Не совпадает'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://trevix.cards/affiliate'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://trevix.cards/, https://trevix.cards/terms'}
+	Ссылки: ['https://trevix.cards/affiliate', 'https://trevix.cards/faq', 'https://t.me/trevix_cards_bot/trevix', 'https://trevix.cards/privacy', 'https://trevix.cards/terms', 'https://trevix.cards/', 'https://trevix.cards/#contacts']
+Хост creamflowers.com
+	Сканировано внутренних страниц: 25
+	IPv4: 31.31.197.45
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '1000111', 'evidence': 'https://creamflowers.com/', 'result': 'Совпадает'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://creamflowers.com/'}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: ['https://creamflowers.com/index.php?route=account/login', 'https://creamflowers.com/index.php?route=extension/module/uni_login_register/page', 'http://creamflowers.com/vip-bukety', 'http://creamflowers.com/roza', 'https://creamflowers.com/roza/roza-kustovaya', 'https://creamflowers.com/roza/roza-odnogolovaya', 'http://creamflowers.com/khrizantema', 'https://creamflowers.com/khrizantema/khrizantema-kustovaya', 'https://creamflowers.com/khrizantema/khrizantema-odnogolovaya', 'https://creamflowers.com/khrizantema/khrizantema-santini', 'http://creamflowers.com/alstromeriya', 'http://creamflowers.com/gerbera', 'http://creamflowers.com/gortenziya-gidrangeya', 'http://creamflowers.com/kalla', 'http://creamflowers.com/liliya', 'http://creamflowers.com/pion', 'http://creamflowers.com/podsolnukh', 'http://creamflowers.com/ranunkulyus-lyutik', 'http://creamflowers.com/khamelatsium', 'http://creamflowers.com/iris', 'http://creamflowers.com/eustoma', 'http://creamflowers.com/matsiolla', 'http://creamflowers.com/tyulpan', 'http://creamflowers.com/assortiment', 'http://creamflowers.com/astilbe', 'http://creamflowers.com/veronika', 'http://creamflowers.com/gvozdika', 'http://creamflowers.com/giperikum', 'http://creamflowers.com/gipsofila', 'http://creamflowers.com/limonium-statitsa', 'http://creamflowers.com/lavanda', 'http://creamflowers.com/orkhideya', 'http://creamflowers.com/zelen', 'http://creamflowers.com/freziya', 'http://creamflowers.com/vazy', 'https://creamflowers.com/vazy/steklyannyye-vazy', 'http://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/plenka-listovaya', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/plenka-rulonnaya', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/plenka-rulonnaya/matovaya', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/plenka-rulonnaya/metall', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/plenka-rulonnaya/prozrachnaya', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/salfetki', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/sizal', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/fetr', 'https://creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/foamiran', 'https://creamflowers.com/o-kompanii', 'https://creamflowers.com/dostavka', 'https://creamflowers.com/vozvrat-tovara', 'https://creamflowers.com/index.php?route=product/uni_latest']
+Хост donatov.net
+	Сканировано внутренних страниц: 25
+	IPv4: 190.115.31.59
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '77748390', 'evidence': 'https://donatov.net/aniimo-uid', 'result': 'Не совпадает'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://donatov.net/'}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: ['https://donatov.net', 'https://donatov.net/steam-russia', 'https://donatov.net/genshin-impact-battlepass', 'https://donatov.net/grand-theft-auto-vi', 'https://donatov.net/mobile-legends', 'https://donatov.net/pubg-mobile-uc', 'https://donatov.net/free-fire-diamonds', 'https://donatov.net/identity-v', 'https://donatov.net/arena-breakout-bonds', 'https://donatov.net/wuthering-waves-uid', 'https://donatov.net/wuwa-bp', 'https://donatov.net/order/checkout', 'https://donatov.net/profile/orders', 'https://donatov.net/login', 'https://donatov.net/giveaway', 'https://donatov.net/feedback', 'https://donatov.net/support', 'https://donatov.blog', 'https://fun.donatov.net/events', 'https://donatov.net/warplay-cloud', 'https://donatov.net/petit-planet', 'https://donatov.net/zepeto', 'https://moraxshop.com/?game=donatov-net#actual-products', 'https://donatov.net/support/otzyv-bonus', 'https://donatov.net/discord-login-nitro', 'https://donatov.net/support/gift-donatov-subcribe', 'https://donatov.net/singing-monsters', 'https://donatov.net/aniimo-uid', 'https://donatov.net/steam-gifts', 'https://donatov.net/whiteout-survival-frost-star', 'https://donatov.net/legend-of-the-phoenix', 'https://donatov.net/state-of-survival', 'https://donatov.net/the-ants', 'https://donatov.net/poppo-live', 'https://donatov.net/heartopia', 'https://donatov.net/watcher-of-realms', 'https://donatov.net/delta-force', 'https://donatov.net/roblox-login', 'https://donatov.net/love-and-deepspace', 'https://donatov.net/neverness-everness', 'https://donatov.net/genshin-impact-primogems', 'https://donatov.net/zenless-zone-zero', 'https://donatov.net/honkai-star-rail-gems', 'https://donatov.net/marvel-rivals', 'https://donatov.net/valorant-point-code', 'https://donatov.net/arena-breakout-infinite', 'https://donatov.net/blood-strike-donate', 'https://donatov.net/arknights-endfield', 'https://donatov.net/brawl-stars-gems', 'https://donatov.net/clash-royale-russia']
+Хост playerok.com
+	Сканировано внутренних страниц: 25
+	IPv4: 91.215.42.204
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Не содержит', 'evidence': ''}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://playerok.com/gta-6/keys, https://playerok.com/valorant/valorant-points, https://playerok.com/call-of-duty-mobile/coins, https://playerok.com/clash-royale/offers, https://playerok.com/overwatch/coins, https://playerok.com/fortnite/coins, https://playerok.com/brawl-stars/offers, https://playerok.com/steam/top-up, https://playerok.com/playstation/top-up, https://playerok.com/pubg-mobile/coins, https://playerok.com/cgpt/subscription, https://playerok.com/claude/accounts, https://playerok.com/telegram/stars, https://playerok.com/clash-of-clans/offers, https://playerok.com/gemini-nano-banana/subscription, https://playerok.com/free-fire/coins'}
+	Ссылки: ['https://playerok.com/', 'https://playerok.com/giveaways', 'https://playerok.com/seller', 'https://playerok.com/profile/auth', 'https://playerok.com/gta-6/keys', 'https://playerok.com/valorant/valorant-points', 'https://playerok.com/call-of-duty-mobile/coins', 'https://playerok.com/clash-royale/offers', 'https://playerok.com/overwatch/coins', 'https://playerok.com/fortnite/coins', 'https://playerok.com/brawl-stars/offers', 'https://playerok.com/steam/top-up', 'https://playerok.com/playstation/top-up', 'https://playerok.com/pubg-mobile/coins', 'https://playerok.com/roblox/robux', 'https://playerok.com/cgpt/subscription', 'https://playerok.com/claude/accounts', 'https://playerok.com/apple/top-up', 'https://playerok.com/tiktok/tik-tok-coins', 'https://playerok.com/telegram/stars', 'https://playerok.com/clash-of-clans/offers', 'https://playerok.com/standoff-2/coins', 'https://playerok.com/gemini-nano-banana/subscription', 'https://playerok.com/mobile-legends/diamonds', 'https://playerok.com/free-fire/coins', 'https://playerok.com/genshin-impact/coins', 'https://playerok.com/ox-island/offers', 'https://playerok.com/br/bc', 'https://playerok.com/scraft/rubles', 'https://playerok.com/tanki-mobile/offers', 'https://playerok.com/ea-sports-fc-mobile/packs', 'https://playerok.com/games', 'https://playerok.com/?category=%7Eplayerok', 'https://playerok.com/?category=donate', 'https://playerok.com/?category=subscriptions', 'https://playerok.com/?category=top-up', 'https://playerok.com/?category=accounts', 'https://playerok.com/?category=keys', 'https://playerok.com/?category=items', 'https://playerok.com/?category=other', 'https://playerok.com/?category=services', 'https://playerok.com/?category=coins', 'https://playerok.com/?category=game-accounts', 'https://playerok.com/?category=skins', 'https://playerok.com/?category=boost', 'https://playerok.com/?category=games', 'https://playerok.com/?category=media', 'https://playerok.com/?category=rent', 'https://playerok.com/?category=coaching', 'https://playerok.com/?category=mods']
+Хост shop.валютикс.рф
+	Сканировано внутренних страниц: 11
+	IPv4: 92.63.111.171
+	ИНН: {'value': '9724222861', 'evidence': 'https://shop.xn--80adtid2be9g.xn--p1ai/', 'result': 'Совпадает'}
+	ОГРН: {'value': '125770027690', 'evidence': 'https://shop.xn--80adtid2be9g.xn--p1ai/payment_rules', 'result': 'Не совпадает'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://shop.xn--80adtid2be9g.xn--p1ai/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://shop.xn--80adtid2be9g.xn--p1ai/steam, https://shop.xn--80adtid2be9g.xn--p1ai/esim/public-offer, https://shop.xn--80adtid2be9g.xn--p1ai/security_policy, https://shop.xn--80adtid2be9g.xn--p1ai/public_offer, https://shop.xn--80adtid2be9g.xn--p1ai/payment_rules'}
+	Ссылки: ['https://shop.xn--80adtid2be9g.xn--p1ai/', 'https://shop.xn--80adtid2be9g.xn--p1ai/steam', 'https://t.me/valutix_manager', 'https://shop.xn--80adtid2be9g.xn--p1ai/esim/public-offer', 'https://shop.xn--80adtid2be9g.xn--p1ai/esim/privacy-policy', 'https://www.twitch.tv/valutix_cs', 'https://www.youtube.com/@Valutix_CS2', 'https://discord.com/invite/qMD39HKq', 'https://www.tiktok.com/@valutix_cs2', 'https://shop.xn--80adtid2be9g.xn--p1ai/contact', 'https://shop.xn--80adtid2be9g.xn--p1ai/security_policy', 'https://shop.xn--80adtid2be9g.xn--p1ai/public_offer', 'https://shop.xn--80adtid2be9g.xn--p1ai/privacy_policy', 'https://t.me/valutix_major', 'https://shop.xn--80adtid2be9g.xn--p1ai/valutix_connect', 'https://best2pay.ru/', 'https://shop.валютикс.рф/', 'https://shop.валютикс.рф/privacy_policy', 'https://shop.xn--80adtid2be9g.xn--p1ai/terms_of_service', 'https://shop.xn--80adtid2be9g.xn--p1ai/payment_rules']
+Хост valutix.kz
+	Сканировано внутренних страниц: 25
+	IPv4: 87.199.128.108
+	ИНН: {'value': '250840006998', 'evidence': 'https://valutix.kz/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://valutix.kz/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://valutix.kz/, https://valutix.kz/esim/, https://valutix.kz/virtual-cards/, https://valutix.kz/terms_of_use/, https://valutix.kz/public_offer/, https://valutix.kz/oplata-zarubezhnih-servisov/, https://valutix.kz/oplata-zarubezhnih-servisov/chatgpt/, https://valutix.kz/oplata-zarubezhnih-servisov/claude/, https://valutix.kz/oplata-zarubezhnih-servisov/openai-api/, https://valutix.kz/oplata-zarubezhnih-servisov/luma-dream-machine/, https://valutix.kz/oplata-zarubezhnih-servisov/gamma/, https://valutix.kz/oplata-zarubezhnih-servisov/heygen/, https://valutix.kz/oplata-zarubezhnih-servisov/kling-ai/, https://valutix.kz/oplata-zarubezhnih-servisov/anthropic-api/, https://valutix.kz/oplata-zarubezhnih-servisov/cursor-ai/, https://valutix.kz/oplata-zarubezhnih-servisov/midjourney/, https://valutix.kz/oplata-zarubezhnih-servisov/perplexity-pro/, https://valutix.kz/oplata-zarubezhnih-servisov/microsoft-365/, https://valutix.kz/oplata-zarubezhnih-servisov/dropbox/'}
+	Ссылки: ['https://valutix.kz/', 'https://auth.valutix.co/sign-in', 'https://auth.valutix.co/sign-up', 'https://valutix.kz/esim/', 'https://valutix.kz/virtual-cards/', 'https://valutixconnect.com/', 'https://valutix.kz/concierge/', 'https://valutix.kz/blog/', 'https://t.me/Valutix_manager', 'https://valutix.kz/contact/', 'https://t.me/valutix', 'https://shop.валютикс.рф/', 'https://t.me/valutix_major', 'https://www.trustpilot.com/review/valutix.kz', 'https://www.twitch.tv/valutix_cs', 'https://www.youtube.com/@Valutix_neobank', 'https://discord.gg/qMD39HKq', 'https://shop.xn--80adtid2be9g.xn--p1ai/steam', 'https://valutix.kz/authors/', 'https://valutix.kz/otzivi/', 'https://valutix.kz/terms_of_use/', 'https://valutix.kz/public_offer/', 'https://valutix.kz/privacy-police/', 'https://t.me/valutix_cards_bot', 'https://valutix.kz/oplata-zarubezhnih-servisov/', 'https://valutix.kz/oplata-zarubezhnih-servisov/chatgpt/', 'https://valutix.kz/oplata-zarubezhnih-servisov/claude/', 'https://valutix.kz/oplata-zarubezhnih-servisov/openai-api/', 'https://valutix.kz/oplata-zarubezhnih-servisov/luma-dream-machine/', 'https://valutix.kz/oplata-zarubezhnih-servisov/gamma/', 'https://valutix.kz/oplata-zarubezhnih-servisov/heygen/', 'https://valutix.kz/oplata-zarubezhnih-servisov/kling-ai/', 'https://valutix.kz/oplata-zarubezhnih-servisov/anthropic-api/', 'https://valutix.kz/oplata-zarubezhnih-servisov/cursor-ai/', 'https://valutix.kz/oplata-zarubezhnih-servisov/midjourney/', 'https://valutix.kz/oplata-zarubezhnih-servisov/perplexity-pro/', 'https://valutix.kz/oplata-zarubezhnih-servisov/microsoft-365/', 'https://valutix.kz/oplata-zarubezhnih-servisov/dropbox/', 'https://valutix.kz/oplata-zarubezhnih-servisov/zoom-pro/', 'https://valutix.kz/oplata-zarubezhnih-servisov/canva/', 'https://valutix.kz/oplata-zarubezhnih-servisov/coreldraw/', 'https://valutix.kz/oplata-zarubezhnih-servisov/depositphotos/', 'https://valutix.kz/oplata-zarubezhnih-servisov/elementor-pro/', 'https://valutix.kz/oplata-zarubezhnih-servisov/envato-elements/', 'https://valutix.kz/oplata-zarubezhnih-servisov/figma/', 'https://valutix.kz/oplata-zarubezhnih-servisov/framer/', 'https://valutix.kz/oplata-zarubezhnih-servisov/procreate/', 'https://valutix.kz/oplata-zarubezhnih-servisov/camtasia/', 'https://valutix.kz/oplata-zarubezhnih-servisov/capcut-pro/', 'https://valutix.kz/oplata-zarubezhnih-servisov/youtube-premium/']
+Хост paytool.ru
+	Сканировано внутренних страниц: 25
+	IPv4: 185.135.80.33
+	ИНН: {'value': '250440032449', 'evidence': 'https://paytool.ru/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://paytool.ru/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://paytool.ru/, https://paytool.ru/guarantees, https://paytool.ru/apple, https://paytool.ru/akkaunt-playstation, https://paytool.ru/chatgpt, https://paytool.ru/ps-store/ea-play, https://paytool.ru/telegram-stars, https://paytool.ru/valorant, https://paytool.ru/fortnite, https://paytool.ru/xbox'}
+	Ссылки: ['https://paytool.ru/', 'https://paytool.ru/guarantees', 'https://paytool.ru/contacts', 'https://paytool.ru/about', 'https://paytool.ru/articles', 'https://t.me/paytool_hub_bot?start=site-header', 'https://paytool.ru/login?form=registration', 'https://add-to-home-screen.paytool.ru/?utm_source=paytool&utm_medium=website-banner&utm_campaign=save-site&utm_content=homepage-top-banner', 'https://t.me/paytool_hub_bot?start=site-banner', 'https://paytool.ru/ps-store', 'https://paytool.ru/apple', 'https://paytool.ru/ps-plus', 'https://paytool.ru/akkaunt-playstation', 'https://paytool.ru/chatgpt', 'https://paytool.ru/claude', 'https://paytool.ru/ps-store/ea-play', 'https://paytool.ru/steam', 'https://paytool.ru/roblox', 'https://paytool.ru/xbox-game-pass', 'https://paytool.ru/telegram-stars', 'https://paytool.ru/google-play', 'https://paytool.ru/pubg-mobile', 'https://paytool.ru/valorant', 'https://paytool.ru/mobile-legends', 'https://paytool.ru/fortnite', 'https://paytool.ru/xbox', 'https://paytool.ru/ps-store/games/gta-6', 'https://paytool.ru/login?form=registration&backUrl=%2F', 'https://paytool.ru/reviews', 'https://2gis.ru/novosibirsk/firm/70000001088741377/tab/reviews', 'https://www.tbank.ru/reviews/company/paytool/183806/', 'https://otzovik.com/reviews/paytool_ru-servis_pokupki_kart_apple/', 'https://market.yandex.ru/business--paytool-gift/216667929?generalContext=t%3DshopInShop%3Bi%3D1%3Bbi%3D216667929%3B&rs=eJwzUv3EKMPBKLDwEKsEg8aRSWdUNDoWAIkza4HEhN1nVPYyredldAAACo8OXg%2C%2C&searchContext=sins_ctx', 'https://yandex.ru/maps/org/paytool/104133210284/reviews/?ll=99.505405%2C61.718092&z=3', 'https://t.me/paytool_hub_bot', 'https://paytool.ru/articles/playstation/gajd-ps-store-turkey', 'https://paytool.ru/articles/playstation/kak-rabotaet-podpiska-ps-plus', 'https://paytool.ru/articles/playstation/kogda-obnovlyayutsya-igry-mesyatsa-ps-plus', 'https://paytool.ru/articles/playstation/kakuyu-podpisku-ps-plus-vybrat', 'https://dtf.ru/u/1668572-paytool', 'https://vc.ru/paytool', 'https://vk.com/yourpaytool', 'https://dzen.ru/paytool', 'https://companies.rbc.ru/news/2UsieAb2sd/kak-sozdat-turetskij-akkaunt-v-ps-store-i-oplachivat-igryi-iz-rossii/', 'https://www.igromania.ru/article/33525/kak-popolnit-turetskij-ps-store-v-2026-godu-iz-rossii/', 'https://t.me/paytool_support_bot', 'https://paytool.ru/how-to-buy', 'https://paytool.ru/payment-delivery', 'https://paytool.ru/sitemap', 'https://paytool.ru/rules']
+Хост cards.chocopay.io
+	Сканировано внутренних страниц: 1
+	IPv4: 31.172.78.130
+	ИНН: {'value': '250840006998', 'evidence': 'https://cards.chocopay.io/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://cards.chocopay.io/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://cards.chocopay.io/'}
+	Ссылки: ['https://cards.chocopay.io/', 'https://t.me/ChocoSupp', 'https://t.me/chocopayofficial_bot', 'https://t.me/chocoppay_bot', 'https://t.me/chocopayofficial', 'https://t.me/MaxChocoPay', 'https://cards.chocopay.io/assets/pdf/terms-of-use.pdf', 'https://cards.chocopay.io/assets/pdf/public-offer.pdf', 'https://cards.chocopay.io/assets/pdf/aml-kyc-policy.pdf', 'https://cards.chocopay.io/assets/pdf/privacy-policy.pdf']
+Хост rushb.ru
+	Сканировано внутренних страниц: 25
+	IPv4: 31.129.58.196
+	ИНН: {'value': '312782635', 'evidence': 'https://rushb.ru/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://rushb.ru/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://rushb.ru/steam/, https://rushb.ru/topup/apple/, https://rushb.ru/faq/'}
+	Ссылки: ['https://rushb.ru/', 'https://rushb.ru/topup/', 'https://rushb.ru/steam/', 'https://rushb.ru/status/', 'https://rushb.ru/blog/', 'https://rushb.ru/support/', 'https://rushb.ru/login/', 'https://rushb.ru/topup/apple/', 'https://rushb.ru/topup/itunes/', 'https://rushb.ru/topup/playstation/', 'https://rushb.ru/topup/google-play/', 'https://rushb.ru/topup/xbox/', 'https://rushb.ru/topup/roblox/', 'https://rushb.ru/topup/pubg/', 'https://rushb.ru/topup/mlbb/', 'https://rushb.ru/topup/netflix/', 'https://rushb.ru/topup/razer-gold/', 'https://rushb.ru/topup/free-fire-diamonds/', 'https://rushb.ru/topup/genshin-impact/', 'https://rushb.ru/topup/?region=TR', 'https://rushb.ru/topup/?region=PL', 'https://rushb.ru/topup/?region=GB', 'https://rushb.ru/topup/?region=KZ', 'https://rushb.ru/account/', 'https://rushb.ru/faq/', 'https://rushb.ru/contacts/', 'https://rushb.ru/agreement/', 'https://rushb.ru/policy/', 'https://rushb.ru/partners/', 'https://rushb.ru/topup/discord/', 'https://rushb.ru/topup/riot/', 'https://rushb.ru/topup/call-of-duty-mobile/', 'https://rushb.ru/topup/ea-fc-mobile/', 'https://rushb.ru/topup/age-of-empires-mobile/', 'https://rushb.ru/topup/arena-of-valor-eu-vouchers/', 'https://rushb.ru/topup/bigo-live-diamonds/', 'https://rushb.ru/topup/blood-strike-golds/', 'https://rushb.ru/topup/capcut/', 'https://rushb.ru/topup/delta-force-global-top-up/', 'https://rushb.ru/topup/honkai-star-rail/', 'https://rushb.ru/topup/identity-v-echoesglobal-top-up/', 'https://rushb.ru/topup/likee-diamond/', 'https://rushb.ru/topup/lineage2m/', 'https://rushb.ru/topup/lords-mobile-diamonds-packages/', 'https://rushb.ru/topup/ludo-club-cashcoins/', 'https://rushb.ru/topup/marvel-rivals-top-up/', 'https://rushb.ru/topup/mico-live-coins-mena/', 'https://rushb.ru/topup/mobile-legends-adventure-m-cash/', 'https://rushb.ru/topup/mu-origin-3-asia-divine-diamonds/', 'https://rushb.ru/topup/path-to-nowhere-top-up/']
+Хост likeraptoreu.com
+	Сканировано внутренних страниц: 3
+	IPv4: 92.61.65.56
+	ИНН: {'value': '190940002184', 'evidence': 'https://likeraptoreu.com/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://likeraptoreu.com/'}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: ['https://likeraptoreu.com/', 'https://likeraptoreu.com/auth', 'https://likeraptoreu.com/dashboard/tariffs', 'https://likeraptoreu.com/Политика_конфиденциальности.pdf', 'https://likeraptoreu.com/Публичная_оферта.pdf', 'https://likeraptoreu.com/Политика_оплаты_и_возврата.pdf', 'https://likeraptoreu.com/Политика_обработки_файлов_cookie.pdf']
+Хост libryonix.com
+	Сканировано внутренних страниц: 8
+	IPv4: 92.61.65.80
+	ИНН: {'value': '180940001223', 'evidence': 'https://libryonix.com/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://libryonix.com/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://libryonix.com/'}
+	Ссылки: ['https://libryonix.com/login', 'https://libryonix.com/dashboard', 'https://libryonix.com/Пользовательское_соглашение.pdf', 'https://libryonix.com/Политика_конфиденциальности.pdf', 'https://libryonix.com/Правила_оплаты_и_возврата.pdf', 'https://libryonix.com/forgot-password', 'https://libryonix.com/', 'https://libryonix.com/dashboard/orders', 'https://libryonix.com/services', 'https://libryonix.com/dashboard/profile', 'https://libryonix.com/dashboard/topup']
+Хост visualiqa.com
+	Сканировано внутренних страниц: 13
+	IPv4: 92.61.65.207
+	ИНН: {'value': '230440045308', 'evidence': 'https://visualiqa.com/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://visualiqa.com/'}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: ['https://visualiqa.com/', 'https://visualiqa.com/photos', 'https://visualiqa.com/login', 'https://visualiqa.com/login?tab=register', 'https://visualiqa.com/#pricing', 'https://visualiqa.com/photos?category=%D0%9B%D1%8E%D0%B4%D0%B8%20%D0%BD%D0%B0%20%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B5', 'https://visualiqa.com/photos?category=%D0%9F%D1%80%D0%B5%D0%B4%D0%BF%D1%80%D0%B8%D0%BD%D0%B8%D0%BC%D0%B0%D1%82%D0%B5%D0%BB%D0%B8', 'https://visualiqa.com/photos?category=%D0%9A%D0%BE%D0%B2%D0%BE%D1%80%D0%BA%D0%B8%D0%BD%D0%B3%20%D0%B8%20%D0%BE%D1%84%D0%B8%D1%81', 'https://visualiqa.com/photos?category=%D0%91%D0%B8%D0%B7%D0%BD%D0%B5%D1%81%20%D0%BF%D1%83%D1%82%D0%B5%D1%88%D0%B5%D1%81%D1%82%D0%B2%D0%B8%D1%8F', 'https://visualiqa.com/photos?category=%D0%9C%D0%B0%D1%80%D0%BA%D0%B5%D1%82%D0%B8%D0%BD%D0%B3%20%D0%B8%20%D1%81%D0%BE%D1%86%D1%81%D0%B5%D1%82%D0%B8', 'https://visualiqa.com/photos?category=AI%20%D0%B2%20%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%B5', 'https://visualiqa.com/account/credits', 'https://visualiqa.com/account/profile', 'https://visualiqa.com/Политика_конфиденциальности.pdf', 'https://visualiqa.com/Согласие_на_обработку_персональных_данных.pdf', 'https://visualiqa.com/Пользовательское_соглашение_и_публичная_оферта.pdf', 'https://visualiqa.com/Лицензионные_условия_использования_изображений.pdf', 'https://visualiqa.com/forgot-password']
+Хост paygames.org
+	Сканировано внутренних страниц: 6
+	IPv4: 95.129.237.231
+	ИНН: {'value': '9909648966', 'evidence': 'https://paygames.org/terms', 'result': 'Совпадает'}
+	ОГРН: {'value': '9909648966', 'evidence': 'https://paygames.org/privacy', 'result': 'Не совпадает'}
+	Название компании: {'result': 'Не содержит', 'evidence': ''}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://paygames.org/, https://paygames.org/?channel=steam, https://paygames.org/terms'}
+	Ссылки: ['https://paygames.org/', 'https://paygames.org/catalog', 'https://paygames.org/pubg-mobile', 'https://t.me/paygames', 'https://paygames.org/?channel=steam#steam', 'https://paygames.org/#support', 'https://paygames.org/terms', 'https://paygames.org/privacy', 'https://paygames.org/#instruction']
+Хост steambalance.cc
+	Сканировано внутренних страниц: 25
+	IPv4: 185.178.208.190
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Не содержит', 'evidence': ''}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://steambalance.cc/booster'}
+	Ссылки: ['https://steambalance.cc/services/pubg_mobile', 'https://steambalance.cc/services/mobile_legends', 'https://steambalance.cc/', 'https://steambalance.cc/services', 'https://steambalance.cc/services/category/currencies', 'https://steambalance.cc/services/category/services', 'https://steambalance.cc/services/category/ai', 'https://steambalance.cc/services/dota', 'https://steambalance.cc/services/cs', 'https://steambalance.cc/booster', 'https://vk.ru/steambalanceru', 'https://t.me/steambalanceru', 'https://steambalance.cc/c/4492', 'https://t.me/darimbentley', 'https://steambalance.cc/services/mobile_legends_ru', 'https://steambalance.cc/services/free_fire', 'https://steambalance.cc/services/appstore_itunes_ru', 'https://steambalance.cc/services/telegram_stars', 'https://steambalance.cc/services/perplexity', 'https://steambalance.cc/sale', 'https://steambalance.cc/sale/3751260', 'https://steambalance.cc/sale/3224600', 'https://steambalance.cc/sale/1799840', 'https://steambalance.cc/sale/252490', 'https://steambalance.cc/sale/2592160', 'https://steambalance.cc/sale/2288340', 'https://steambalance.cc/sale/4264000', 'https://steambalance.cc/sale/2399830', 'https://steambalance.cc/sale/3241660', 'https://steambalance.cc/sale/4001890', 'https://steambalance.cc/sale/594650', 'https://steambalance.cc/sale/1478500', 'https://steambalance.cc/sale/261550', 'https://steambalance.cc/sale/1623730', 'https://steambalance.cc/sale/1778820', 'https://steambalance.cc/sale/3419520', 'https://steambalance.cc/sale/739630', 'https://steambalance.cc/sale/1374490', 'https://steambalance.cc/sale/3236900', 'https://steambalance.cc/sale/3569420', 'https://steambalance.cc/sale/632470', 'https://steambalance.cc/sale/1943950', 'https://steambalance.cc/sale/2186680', 'https://steambalance.cc/sale/4135050', 'https://t.me/sb_pubgg', 'https://vk.ru/steambalancepubg', 'https://t.me/SBxMLBB', 'https://t.me/SBxHoYoverse', 'https://steambalance.cc/services/chatgpt', 'https://steambalance.cc/services/cursor']
+Хост keysforgamers.com
+	Сканировано внутренних страниц: 1
+	IPv4: 186.2.175.212
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Не содержит', 'evidence': ''}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: []
+Хост topit.store
+	Сканировано внутренних страниц: 25
+	IPv4: 8.6.112.0
+	ИНН: {'value': '9909648966', 'evidence': 'https://topit.store/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://topit.store/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://topit.store/, https://topit.store/games/pubg-mobile, https://topit.store/games/free-fire, https://topit.store/games/mobile-legends, https://topit.store/games/steam, https://topit.store/games/telegram, https://topit.store/games/roblox, https://topit.store/games/drag-racing, https://topit.store/games/genshin-impact, https://topit.store/games/valorant, https://topit.store/games/bigo-live, https://topit.store/games/standoff-2, https://topit.store/games/oxide, https://topit.store/games/likee, https://topit.store/games/arena-breakout, https://topit.store/games/blood-strike, https://topit.store/games/super-sus, https://topit.store/games/zepeto, https://topit.store/games/lost-light, https://topit.store/games/new-state-mobile, https://topit.store/faq, https://topit.store/agreement'}
+	Ссылки: ['https://topit.store/', 'https://apps.apple.com/ru/app/topit/id6448703446', 'https://play.google.com/store/apps/details?id=store.topit.mobile', 'https://t.me/topitstore', 'https://topit.store/games/pubg-mobile', 'https://topit.store/games/free-fire', 'https://topit.store/games/mobile-legends', 'https://topit.store/games/steam', 'https://topit.store/games/telegram', 'https://topit.store/games/roblox', 'https://topit.store/games/drag-racing', 'https://topit.store/games/genshin-impact', 'https://topit.store/games/valorant', 'https://topit.store/games/bigo-live', 'https://topit.store/games/standoff-2', 'https://topit.store/games/oxide', 'https://topit.store/games/likee', 'https://topit.store/games/arena-breakout', 'https://topit.store/games/blood-strike', 'https://topit.store/games/super-sus', 'https://topit.store/games/zepeto', 'https://topit.store/games/lost-light', 'https://topit.store/games/black-russia', 'https://topit.store/games/new-state-mobile', 'https://topit.store/faq', 'https://topit.store/agreement', 'https://topit.store/privacy', 'https://topit.store/contact', 'https://topit.store/delete-account', 'https://appgallery.huawei.com/app/C111085131', 'https://vk.com/topitstore', 'https://api.whatsapp.com/send/?phone=79932550255&text', 'https://t.me/topitsupport', 'https://topit.store/my-orders']
+Хост aiventrue.com
+	Сканировано внутренних страниц: 2
+	IPv4: 92.61.65.182
+	ИНН: {'value': '201140018545', 'evidence': 'https://aiventrue.com/', 'result': 'Совпадает'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Содержит', 'evidence': 'https://aiventrue.com/'}
+	Правила оплаты: {'result': 'Содержит', 'evidence': 'https://aiventrue.com/'}
+	Ссылки: ['https://aiventrue.com/', 'https://aiventrue.com/dashboard', 'https://aiventrue.com/refund_policy.pdf', 'https://aiventrue.com/privacy_policy.pdf', 'https://aiventrue.com/usage_terms.pdf']
+Хост uptrader.pro
+	Сканировано внутренних страниц: 1
+	IPv4: 193.42.11.153
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Не содержит', 'evidence': ''}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: []
+Хост newwave.travel
+	Сканировано внутренних страниц: 1
+	IPv4: 176.57.66.206
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Не содержит', 'evidence': ''}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: []
+Хост redtixx.com
+	Сканировано внутренних страниц: 8
+	IPv4: 144.31.196.123
+	ИНН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	ОГРН: {'value': '', 'evidence': '', 'result': 'Не найден'}
+	Название компании: {'result': 'Не содержит', 'evidence': ''}
+	Правила оплаты: {'result': 'Не содержит', 'evidence': ''}
+	Ссылки: ['https://redtixx.com/', 'https://redtixx.com/catalog?category=01a22920-f144-7772-ba64-92b4b432a0f1', 'https://redtixx.com/catalog?category=01a22923-e592-70cc-9d69-fb994aa30fdd', 'https://redtixx.com/catalog?category=01a22923-e902-729a-a968-827b80530db1', 'https://redtixx.com/catalog#catalog-search', 'https://redtixx.com/cart', 'https://redtixx.com/login', 'https://redtixx.com/catalog', 'https://redtixx.com/account', 'https://www.instagram.com/redtixx_asia/', 'https://www.facebook.com/', 'https://t.me/redtixx', 'https://redtixx.com/v1/legal/versions/01a23bd4-273b-7778-b300-5e1596c9c380/download', 'https://redtixx.com/v1/legal/versions/01a23bd5-94fb-7359-9f7a-005a5bfefe7f/download', 'https://redtixx.com/v1/legal/versions/01a23bd4-616c-76ed-8ade-a8421df5f246/download', 'https://redtixx.com/v1/legal/versions/019a3170-0000-7000-8000-000000000002/download', 'https://redtixx.com/v1/legal/versions/01a23bd4-779f-7228-a9b0-d545369be70d/download', 'https://redtixx.com/v1/legal/versions/01a23bd4-8ce7-74a8-aa7b-3e47b9acc634/download', 'https://redtixx.com/v1/legal/versions/01a23bd5-aa83-74fc-b2d3-214b06e3e0b6/download', 'https://redtixx.com/v1/legal/versions/01a23bd3-c241-7505-a738-d1094784f155/download', 'https://redtixx.com/v1/legal/versions/01a23bd3-fa2c-729e-9b44-55dbe1620c72/download', 'https://redtixx.com/v1/legal/versions/01a23bd1-63c6-73e1-8742-78182e41718d/download', 'https://redtixx.com/v1/legal/versions/01a23bd4-105d-757c-8e7a-6ec3867c8b6f/download', 'https://redtixx.com/catalog?category=01a22920-f144-7772-ba64-92b4b432a0f1#catalog-search', 'https://redtixx.com/catalog?category=01a22923-e592-70cc-9d69-fb994aa30fdd#catalog-search', 'https://redtixx.com/catalog?category=01a22923-e902-729a-a968-827b80530db1#catalog-search', 'https://www.instagram.com/', 'https://t.me/']
+
+Process finished with exit code 0

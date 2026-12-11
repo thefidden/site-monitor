@@ -2,13 +2,15 @@ from typing import NamedTuple, Literal
 
 
 class CheckRequisiteResponse(NamedTuple):
-    value: str
+    input_value: str
+    found_value: str
     evidence: str
-    result: Literal['Совпадает', 'Не совпадает', 'Не найден']
+    result: Literal['Совпадает', 'Не совпадает', 'Не найден', 'Нет данных', 'Не удалось проверить']
 
     def __str__(self) -> str:
         return {
-            'value': self.value,
+            'input_value': self.input_value,
+            'found_value': self.found_value,
             'evidence': self.evidence,
             'result': self.result
         }.__str__()

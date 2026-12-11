@@ -47,6 +47,7 @@ class Const:
     )
     INN = re.compile(_INN_LABEL, re.I)
     OGRN = re.compile(_OGRN_LABEL, re.I)
+    REGISTRATION = re.compile(_REGISTRATION_LABEL, re.I)
     _LABEL = rf"(?:{_INN_LABEL}|{_OGRN_LABEL}|{_REGISTRATION_LABEL})"
     _SPACE = r"[ \t\u00a0\u202f]"
     _DASH = r"[-‑–—]"

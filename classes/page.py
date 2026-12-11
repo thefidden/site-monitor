@@ -6,7 +6,7 @@ from functools import cached_property
 from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 from w3lib.url import canonicalize_url
@@ -120,6 +120,12 @@ class Page(_AbstractPage):
     def is_internal(self) -> bool:
         return not self.is_external
 
+    @cached_property
+    def is_file(self) -> bool:
+        file_extensions = ('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip', '.rar', '.7z', '.exe')
+        path = unquote(urlsplit(self.url).path).lower().rstrip('/')
+        return path.endswith(file_extensions) or path.endswith('/download')
+
     @property
     def response(self) -> PageResponse | None:
         try:
@@ -182,18 +188,18 @@ class Page(_AbstractPage):
         return result
 
     @property
-    def inn_found(self) -> str:
+    def inn_found(self) -> set[str]:
         try:
             return find_requisite(self.response.html, 'inn')
         except Exception as e:
-            return ''
+            return set()
 
     @property
-    def ogrn_found(self) -> str:
+    def ogrn_found(self) -> set[str]:
         try:
             return find_requisite(self.response.html, 'ogrn')
         except Exception as e:
-            return ''
+            return set()
 
     @property
     def contains_company_name(self) -> bool:

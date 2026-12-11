@@ -15,7 +15,6 @@ from w3lib.url import canonicalize_url
 from classes.const import Const
 
 
-
 def file_age_hours(path: str | Path) -> float:
     """Вернуть число часов с последнего изменения файла."""
     return (time.time() - Path(path).stat().st_mtime) / 3600
@@ -105,26 +104,32 @@ def contains_company_name(html: str, company_name: str) -> bool:
     return anchor in content and pattern.search(content) is not None
 
 
-def find_requisite(html: str, kind: Literal["inn", "ogrn"]) -> str:
-    """Вернуть первый реквизит выбранного типа или пустую строку.
+def find_requisite(html: str, kind: Literal["inn", "ogrn"]) -> set[str]:
+    """Вернуть все номера выбранного типа и номера с общей регистрационной подписью."""
+    return _find_requisite(html, kind)
 
-    ИНН включает БИН и TIN. Для ОГРН берётся регистрационный номер,
-    если явного ОГРН нет. Ведущие нули и дефисы сохраняются.
-    """
 
+def find_company_requisite(html: str, kind: Literal["inn", "ogrn"], company_name: str) -> set[str]:
+    """Вернуть явно подписанные реквизиты после названия компании в том же блоке."""
+    return _find_requisite(html, kind, company_name=company_name)
+
+
+def _find_requisite(
+        html: str, kind: Literal["inn", "ogrn"], *, company_name: str | None = None
+) -> set[str]:
     if kind not in {"inn", "ogrn"}:
         raise ValueError(f"Неизвестный тип реквизита: {kind}")
     if not html.strip():
-        return ""
+        return set()
 
     try:
         # Строка уже декодирована, поэтому кодировку задаём поверх деклараций HTML.
         parser = lxml_html.HTMLParser(encoding="utf-8")
         body = lxml_html.document_fromstring(html.encode("utf-8"), parser=parser).find("body")
     except etree.ParserError:
-        return ""
+        return set()
     if body is None:
-        return ""
+        return set()
 
     for node in body.xpath(".//script | .//style | .//template | .//noscript | .//svg"):
         node.drop_tree()
@@ -141,22 +146,26 @@ def find_requisite(html: str, kind: Literal["inn", "ogrn"]) -> str:
         node.text = "\n" + (node.text or "")
         node.tail = "\n" + (node.tail or "")
 
-    registration = ""
-    for match in Const.REQUISITE.finditer(body.text_content()):
+    found: set[str] = set()
+    text = body.text_content()
+    for match in Const.REQUISITE.finditer(text):
         label = match["label"]
         inn = Const.INN.search(label) is not None
         ogrn = Const.OGRN.search(label) is not None
         number = "".join(match["number"].split())
-        if sum(digit.isdecimal() for digit in number) < 6 or (inn and ogrn):
+        if len(normalize_number(number)) < 6:
             continue
-        if kind == "inn" and inn:
-            return number
-        if kind == "ogrn" and not inn:
-            if ogrn:
-                return number
-            registration = registration or number
+        explicit = (inn and not ogrn) if kind == "inn" else (ogrn and not inn)
+        if company_name is None:
+            if explicit or Const.REGISTRATION.search(label):
+                found.add(number)
+        elif explicit:
+            block_start = text.rfind("\n", 0, match.start()) + 1
+            prefix = text[block_start:match.start()]
+            if contains_company_name(prefix, company_name):
+                found.add(number)
 
-    return registration
+    return found
 
 
 def contains_payment_rules(html: str) -> bool:

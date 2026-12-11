@@ -10,11 +10,16 @@ from classes.const import Const
 
 
 def print_host(host: Host) -> None:
+    pages = host.pages('internal')
+    responses = [page.response for page in pages]
     print('Хост', host.hostname)
-    print('\tСканировано внутренних страниц:', len(host.pages('internal')))
+    print('\tПроверено внутренних страниц:', len(pages))
+    print('\tОтветов HTTP 200:', sum(response is not None and response.status_code == 200 for response in responses))
+    print('\tОтветов с другим HTTP-статусом:', sum(response is not None and response.status_code != 200 for response in responses))
+    print('\tБез сохранённого ответа:', sum(response is None for response in responses))
     print('\tIPv4:', host.ip)
-    print('\tИНН:', host.check_requisite('inn'))
-    print('\tОГРН:', host.check_requisite('ogrn'))
+    print('\tИНН:', host.check_inn())
+    print('\tОГРН:', host.check_ogrn())
     print('\tНазвание компании:', host.contains_company_name)
     print('\tПравила оплаты:', host.contains_payment_rules)
     print('\tСсылки:', list(host.links)[:50])

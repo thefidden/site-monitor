@@ -1,4 +1,3 @@
-import asyncio
 import csv
 from abc import ABC, abstractmethod
 from collections import deque
@@ -44,9 +43,20 @@ class _AbstractHost(ABC):
         """
 
     @abstractmethod
-    def check_requisite(self, requisite: Literal['inn', 'ogrn']) -> CheckRequisiteResponse:
+    def check_inn(self) -> CheckRequisiteResponse:
         """
-        Функция для проверки указанного реквизита: ИНН или ОГРН.
+        Функция для проверки ИНН.
+
+        :return: Результат проверки: `Совпадает`, если какая-либо страница содержит
+            указанный реквизит хоста; `Не совпадает`, если ни одна страница не содержит
+            указанный реквизит, но найден другой; `Не найдено`, если на страницах хоста
+            не найдено ни одного значения реквизита.
+        """
+
+    @abstractmethod
+    def check_ogrn(self) -> CheckRequisiteResponse:
+        """
+        Функция для проверки ОГРН.
 
         :return: Результат проверки: `Совпадает`, если какая-либо страница содержит
             указанный реквизит хоста; `Не совпадает`, если ни одна страница не содержит
@@ -111,8 +121,8 @@ class Host(_AbstractHost):
             self,
             hostname: str,
             company: str = "",
-            inn: str = "",
-            ogrn: str = ""
+            inn: str | Literal['Нет данных'] = "",
+            ogrn: str | Literal['Нет данных'] = ""
     ):
         self.hostname: str = hostname
 
@@ -123,7 +133,6 @@ class Host(_AbstractHost):
 
         self._pages: list[Page] = []
         self._internal_pages: list[Page] = []
-        self._PAGE_LIMIT = asyncio.Semaphore(1)
 
         Host._instances.append(self)
 
@@ -138,7 +147,7 @@ class Host(_AbstractHost):
 
             if page.is_external:
                 discovered_external[page] = True
-            if page.is_external or discovered_internal.get(page) or discovered_external.get(page):
+            if page.is_external or discovered_internal.get(page) or discovered_external.get(page) or page.is_file:
                 continue
 
             discovered_internal[page] = True
@@ -151,9 +160,6 @@ class Host(_AbstractHost):
 
         self._internal_pages = list(discovered_internal)[:max_pages]
         self._pages = self._internal_pages + list(discovered_external)
-
-        for page in self._internal_pages:
-            await page.load_response()
 
     def pages(
             self, page_type: Literal["all", "internal", "external"] = "all"
@@ -186,44 +192,65 @@ class Host(_AbstractHost):
         hostname = urlsplit(url).hostname or ""
         return hostname.encode("idna").decode("ascii").removeprefix("www.") == self._hostname_ascii
 
-    def check_requisite(self, requisite: Literal['inn', 'ogrn']) -> CheckRequisiteResponse:
+    def check_inn(self) -> CheckRequisiteResponse:
         try:
-            if requisite == 'inn' and not self.inn: raise ValueError('Не указан ИНН компании')
-            if requisite == 'ogrn' and not self.ogrn: raise ValueError('Не указан ОГРН компании')
+            if not self.inn:
+                raise ValueError(f'Хосту {self.hostname} не присвоен ИНН')
+            elif self.inn.lower() == 'нет данных':
+                return CheckRequisiteResponse('Нет данных', '', '', 'Нет данных')
 
-            result = CheckRequisiteResponse('', '', 'Не найден')
+            result = CheckRequisiteResponse(self.inn, '', '', 'Не найден')
 
-            # Проверка страниц на содержание ИНН или ОГРН
-            for page in self.pages('internal'):
+            # Проверка страниц на содержание ИНН
+            for page in filter(lambda page: not page.is_file, self.pages('internal')):
                 try:
-                    inn_found = page.inn_found
-                    ogrn_found = page.ogrn_found
-
-                    if (
-                            (requisite == 'inn' and inn_found == self.inn) or
-                            (requisite == 'ogrn' and ogrn_found == self.ogrn)
-                    ):
-                        return CheckRequisiteResponse(
-                            inn_found if requisite == 'inn' else ogrn_found,
-                            page.url,
-                            'Совпадает'
-                        )
-                    elif (
-                            (requisite == 'inn' and inn_found) or
-                            (requisite == 'ogrn' and ogrn_found)
-                    ):
+                    candidates: set[str] = page.inn_found - {self.ogrn}
+                    if candidates:
                         result = CheckRequisiteResponse(
-                            inn_found if requisite == 'inn' else ogrn_found,
-                            page.url,
-                            'Не совпадает',
+                            input_value=self.inn,
+                            found_value=self.inn if self.inn in candidates else candidates.pop(),
+                            evidence=page.url,
+                            result='Совпадает' if self.inn in candidates else 'Не совпадает'
                         )
+                        if self.inn in candidates:
+                            return result
                 except:
                     pass
 
             return result
 
         except Exception as e:
-            print(f'Ошибка Host().check_requisite: {e}')
+            print(f'Ошибка Host().check_inn: {e}')
+
+    def check_ogrn(self) -> CheckRequisiteResponse:
+        try:
+            if not self.ogrn:
+                raise ValueError(f'Хосту {self.hostname} не присвоен ОГРН')
+            elif self.ogrn.lower() == 'нет данных':
+                return CheckRequisiteResponse('Нет данных', '', '', 'Нет данных')
+
+            result = CheckRequisiteResponse(self.ogrn, '', '', 'Не найден')
+
+            # Проверка страниц на содержание ОГРН
+            for page in filter(lambda page: not page.is_file, self.pages('internal')):
+                try:
+                    candidates: set[str] = page.ogrn_found - {self.inn}
+                    if candidates:
+                        result = CheckRequisiteResponse(
+                            input_value=self.ogrn,
+                            found_value=self.ogrn if self.ogrn in candidates else candidates.pop(),
+                            evidence=page.url,
+                            result='Совпадает' if self.ogrn in candidates else 'Не совпадает'
+                        )
+                        if self.ogrn in candidates:
+                            return result
+                except:
+                    pass
+
+            return result
+
+        except Exception as e:
+            print(f'Ошибка Host().check_ogrn: {e}')
 
     @property
     def contains_company_name(self) -> CheckCompanyNameResponse:
