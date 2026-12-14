@@ -11,9 +11,9 @@ from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 from bs4 import BeautifulSoup
 from w3lib.url import canonicalize_url
 
-from classes.page_response import PageResponse
-from classes.page_response_loader import load_response
-from utils import find_requisite, contains_company_name, contains_payment_rules
+from classes.page_response import GetResponse
+from utils.request_page import get
+from utils.utils import find_requisite, contains_company_name, contains_payment_rules
 
 if TYPE_CHECKING:
     from classes.host import Host
@@ -23,7 +23,7 @@ __all__ = ['Page']
 
 class _AbstractPage(ABC):
     @abstractmethod
-    async def load_response(self) -> Literal['Success', 'Failure']:
+    async def get(self) -> Literal['Success', 'Failure']:
         """Загрузить ответ от страницы.
 
         :return: `Success`, если ответ получен, иначе `Failure`.
@@ -31,7 +31,7 @@ class _AbstractPage(ABC):
 
     @property
     @abstractmethod
-    def response(self) -> PageResponse | None:
+    def response(self) -> GetResponse | None:
         """Вернуть ответ от страницы"""
 
     @property
@@ -74,7 +74,7 @@ class _AbstractPage(ABC):
         """Нормализация URL страницы."""
 
     @abstractmethod
-    def _save_response(self, response: PageResponse) -> None: pass
+    def _save_response(self, response: GetResponse) -> None: pass
 
     @property
     @abstractmethod
@@ -97,20 +97,20 @@ class Page(_AbstractPage):
 
         self._normalize_url()
 
-    async def load_response(self) -> Literal['Success', 'Failure']:
+    async def get(self) -> Literal['Success', 'Failure']:
         if self.is_external:
             return 'Failure'
 
-        if self.response is not None:
-            return 'Success'
-
-        response: PageResponse | None = await load_response(self.url, self.host.hostname)
+        response: GetResponse | None = await get(self.url, self.host.hostname)
 
         if response is None:
             return 'Failure'
 
         self._save_response(response)
         return 'Success'
+
+    async def head(self) -> Literal['Success', 'Failure']:
+        pass
 
     @cached_property
     def is_external(self) -> bool:
@@ -127,21 +127,22 @@ class Page(_AbstractPage):
         return path.endswith(file_extensions) or path.endswith('/download')
 
     @property
-    def response(self) -> PageResponse | None:
+    def response(self) -> GetResponse | None:
         try:
             file = Path(self._response_path)
 
             if not file.exists():
                 return None
 
-            text = file.read_text(encoding='utf-8')
+            text = file.read_text(encoding = 'utf-8')
             json_obj = json.loads(text)
 
-            return PageResponse(
-                status_code=json_obj['status_code'],
-                base_url=json_obj['base_url'],
-                url=json_obj['url'],
-                html=json_obj['html']
+            return GetResponse(
+                status_code = json_obj['status_code'],
+                base_url = json_obj['base_url'],
+                initial_url = json_obj['initial_url'],
+                final_url = json_obj['final_url'],
+                html = json_obj['html']
             )
 
         except Exception as e:
@@ -157,7 +158,7 @@ class Page(_AbstractPage):
             if (
                     response is None
                     or response.status_code != 200
-                    or not self.host.owns_url(response.url)
+                    or not self.host.owns_url(response.final_url)
             ):
                 return []
 
@@ -217,6 +218,20 @@ class Page(_AbstractPage):
             # print(f'Ошибка Page().contains_payment_rules: {e}')
             return False
 
+    @property
+    def contains_copyright(self) -> bool:
+        try:
+            return '©' in self.response.html
+        except:
+            return False
+
+    @property
+    def is_valid(self) -> bool:
+        return (
+                self.response is not None
+                and self.response.status_code not in {400, 404}
+        )
+
     def _normalize_url(self) -> None:
         if self.url.startswith("/"):
             self.url = urljoin(f"https://{self.host.hostname}/", self.url)
@@ -224,30 +239,30 @@ class Page(_AbstractPage):
         parts = urlsplit(canonicalize_url(self.url))
 
         if parts.scheme == "http":
-            parts = parts._replace(scheme="https")
+            parts = parts._replace(scheme = "https")
 
         self.url = str(urlunsplit(parts))
 
-    def _save_response(self, response: PageResponse) -> None:
+    def _save_response(self, response: GetResponse) -> None:
         try:
             if not response:
                 raise ValueError('Ответ от страницы предварительно не загружен')
 
-            response = response
             response_path = self._response_path
             data = {
                 'status_code': response.status_code,
                 'base_url': response.base_url,
-                'url': response.url,
+                'initial_url': response.initial_url,
+                'final_url': response.final_url,
                 'html': response.html
             }
 
             print(f'Сохранение ответа от {self.url} в {response_path}')
 
-            Path(response_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(response_path).parent.mkdir(parents = True, exist_ok = True)
             Path(response_path).write_text(
-                json.dumps(data, ensure_ascii=False, indent=4),
-                encoding='utf-8'
+                json.dumps(data, ensure_ascii = False, indent = 4),
+                encoding = 'utf-8'
             )
 
             print(f'Ответ от страницы {self.url} сохранен в {response_path}')

@@ -4,6 +4,7 @@ import argparse
 import asyncio
 
 from playwright.async_api import async_playwright, Route
+from pathlib import Path
 
 from classes.host import Host
 from classes.const import Const
@@ -15,53 +16,34 @@ def print_host(host: Host) -> None:
     print('Хост', host.hostname)
     print('\tПроверено внутренних страниц:', len(pages))
     print('\tОтветов HTTP 200:', sum(response is not None and response.status_code == 200 for response in responses))
-    print('\tОтветов с другим HTTP-статусом:', sum(response is not None and response.status_code != 200 for response in responses))
+    print('\tОтветов с другим HTTP-статусом:',
+          sum(response is not None and response.status_code != 200 for response in responses))
     print('\tБез сохранённого ответа:', sum(response is None for response in responses))
     print('\tIPv4:', host.ip)
     print('\tИНН:', host.check_inn())
     print('\tОГРН:', host.check_ogrn())
     print('\tНазвание компании:', host.contains_company_name)
     print('\tПравила оплаты:', host.contains_payment_rules)
+    print('\tКопирайт на сайте:', host.contains_copyright)
     print('\tСсылки:', list(host.links)[:50])
 
-    # for number, link in enumerate(host.links, 1):
-    #     print(f'\t\t{number}: {link}')
 
-
-async def main(hosts: list[Host]) -> None:
+async def main() -> None:
     Const.TAB_LIMIT = asyncio.Semaphore(Const.MAX_TABS)
+    Const.BASE_DIR = Path.cwd()
+    Const.USER_PROFILES_DIR = Path(Const.BASE_DIR, 'user-profile')
+
+    hosts = list(Host.import_csv_bulk("websites_ip.csv"))
 
     async with async_playwright() as playwright:
-        try:
-            Const.BROWSER_CHROMIUM = await playwright.chromium.launch(
-                headless=True,
-                chromium_sandbox=True,
-                args=[
-                    '--blink-settings=imagesEnabled=false',
-                    '--autoplay-policy=document-user-activation-required',
-                    '--disable-gpu',
-                    '--disable-software-rasterizer',
-                    '--disable-dev-shm-usage',
-                    '--disable-extensions',
-                    '--disable-component-extensions-with-background-pages',
-                    '--disable-background-networking',
-                    '--disable-sync',
-                    '--disable-translate',
-                    '--mute-audio',
-                    '--disable-default-apps',
-                    '--no-first-run',
-                    '--disable-background-timer-throttling',
-                    '--disable-backgrounding-occluded-windows',
-                    '--disable-renderer-backgrounding',
-                    '--wm-window-animations-disabled'
-                ]
-            )
+        Const.PLAYWRIGHT = playwright
 
+        try:
             await asyncio.gather(
                 *(
                     task
                     for host in hosts
-                    for task in (host.resolve_dns(), host.load_pages(max_pages=25))
+                    for task in (host.resolve_dns(), host.load_pages(max_pages = 25))
                 )
             )
 
@@ -72,17 +54,13 @@ async def main(hosts: list[Host]) -> None:
             print(f'Ошибка выполнения программы: {e}')
 
         finally:
-            if Const.BROWSER_CONTEXT is not None:
-                await Const.BROWSER_CONTEXT.close()
-            if Const.BROWSER_CHROMIUM is not None:
-                await Const.BROWSER_CHROMIUM.close()
+            for host, context in Const.HOST_BROWSER_CONTEXTS:
+                if context is not None:
+                    await context.close()
 
-            Const.BROWSER_CONTEXT = None
-            Const.BROWSER_CHROMIUM = None
-            Const.TAB_LIMIT = None
+            Const.PLAYWRIGHT = None
 
 
 if __name__ == "__main__":
-    argparse.ArgumentParser(description="Сверка реквизитов из websites_ip.csv").parse_args()
-    hosts = list(Host.import_csv_bulk("websites_ip.csv"))
-    asyncio.run(main(hosts))
+    argparse.ArgumentParser(description = "Сверка реквизитов из websites_ip.csv").parse_args()
+    asyncio.run(main())

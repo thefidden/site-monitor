@@ -1,16 +1,28 @@
 import asyncio
 import re
 
-from playwright.async_api import Browser, BrowserContext
+from playwright.async_api import Playwright, BrowserContext
 
 
 class Const:
-    BROWSER_CHROMIUM: Browser | None = None
-    BROWSER_CONTEXT: BrowserContext | None = None
+    BASE_DIR: str = ''
+    USER_PROFILES_DIR: str = ''
+
+    PLAYWRIGHT: Playwright | None = None
+
+    PROXIES: list[None, dict] = [
+        None,  # Напрямую
+        {'server': 'http://127.0.0.1:50650'},  # Russia WARP
+        {'server': 'http://127.0.0.1:50750'},  # Tor -> WARP
+        {'server': 'http://127.0.0.1:50550'},  # Netherlands Proton
+    ]
 
     HOST_SIMULTANEOUS_PAGES_LIMIT = 1
 
     MAX_TABS = 5
+    MAX_BROWSERS = 5
+    HOST_BROWSER_CONTEXTS: dict[str, BrowserContext] = {}
+
     DASH = r"[-‑–—]"
 
     COMPANY_NAME_SEPARATOR = r'[\s"«»„“”‟]+'

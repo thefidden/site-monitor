@@ -8,11 +8,17 @@ from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
+from fake_useragent import UserAgent
+from playwright.async_api import Browser, async_playwright, BrowserContext
+from itertools import cycle
+
 from classes.check_company_name_response import CheckCompanyNameResponse
-from classes.check_payment_rules import CheckPaymentRulesResponse
+from classes.contains_copyright import ContainsCopyrightResponse
+from classes.contains_payment_rules import ContainsPaymentRulesResponse
 from classes.check_requisite_response import CheckRequisiteResponse
 from classes.dns_resolver import resolve_dns
 from classes.page import Page
+from classes.const import Const
 
 __all__ = ['Host']
 
@@ -151,7 +157,7 @@ class Host(_AbstractHost):
                 continue
 
             discovered_internal[page] = True
-            await page.load_response()
+            await page.get()
 
             candidates: dict[Page, bool] = dict.fromkeys((Page(link, self) for link in page.links_in_page), True)
             queue.extend(candidates)
@@ -207,10 +213,10 @@ class Host(_AbstractHost):
                     candidates: set[str] = page.inn_found - {self.ogrn}
                     if candidates:
                         result = CheckRequisiteResponse(
-                            input_value=self.inn,
-                            found_value=self.inn if self.inn in candidates else candidates.pop(),
-                            evidence=page.url,
-                            result='Совпадает' if self.inn in candidates else 'Не совпадает'
+                            input_value = self.inn,
+                            found_value = self.inn if self.inn in candidates else candidates.pop(),
+                            evidence = page.final_url,
+                            result = 'Совпадает' if self.inn in candidates else 'Не совпадает'
                         )
                         if self.inn in candidates:
                             return result
@@ -237,10 +243,10 @@ class Host(_AbstractHost):
                     candidates: set[str] = page.ogrn_found - {self.inn}
                     if candidates:
                         result = CheckRequisiteResponse(
-                            input_value=self.ogrn,
-                            found_value=self.ogrn if self.ogrn in candidates else candidates.pop(),
-                            evidence=page.url,
-                            result='Совпадает' if self.ogrn in candidates else 'Не совпадает'
+                            input_value = self.ogrn,
+                            found_value = self.ogrn if self.ogrn in candidates else candidates.pop(),
+                            evidence = page.final_url,
+                            result = 'Совпадает' if self.ogrn in candidates else 'Не совпадает'
                         )
                         if self.ogrn in candidates:
                             return result
@@ -264,7 +270,7 @@ class Host(_AbstractHost):
             return CheckCompanyNameResponse('Не содержит', '')
 
     @property
-    def contains_payment_rules(self) -> CheckPaymentRulesResponse:
+    def contains_payment_rules(self) -> ContainsPaymentRulesResponse:
         evidences: list[str] | str = []
 
         for page in self._internal_pages:
@@ -275,9 +281,20 @@ class Host(_AbstractHost):
                 pass
 
         if evidences := ', '.join(evidences):
-            return CheckPaymentRulesResponse('Содержит', evidences)
+            return ContainsPaymentRulesResponse('Содержит', evidences)
         else:
-            return CheckPaymentRulesResponse('Не содержит', '')
+            return ContainsPaymentRulesResponse('Не содержит', '')
+
+    @property
+    def contains_copyright(self) -> ContainsCopyrightResponse:
+        for page in self._internal_pages:
+            try:
+                if page.contains_copyright:
+                    return ContainsCopyrightResponse('Содержит', page.url)
+            except:
+                pass
+        else:
+            return ContainsCopyrightResponse('Не содержит', '')
 
     @property
     def links(self) -> Iterator[str]:
@@ -311,12 +328,12 @@ class Host(_AbstractHost):
         path = Path(csv_path)
 
         try:
-            content = path.read_text(encoding=encoding or "utf-8-sig")
+            content = path.read_text(encoding = encoding or "utf-8-sig")
 
         except UnicodeDecodeError:
             if encoding is not None:
                 raise
-            content = path.read_text(encoding="cp1251")
+            content = path.read_text(encoding = "cp1251")
 
         reader = csv.reader(StringIO(content))
         next(reader, None)
@@ -324,8 +341,8 @@ class Host(_AbstractHost):
         for row in reader:
             if row:
                 yield cls(
-                    hostname=row[1].strip(),
-                    company=row[0].strip(),
-                    inn=row[4].strip(),
-                    ogrn=row[5].strip(),
+                    hostname = row[1].strip(),
+                    company = row[0].strip(),
+                    inn = row[4].strip(),
+                    ogrn = row[5].strip(),
                 )
