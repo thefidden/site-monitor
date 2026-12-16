@@ -1,5 +1,4 @@
 import csv
-from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Iterator
 from functools import cached_property
@@ -8,119 +7,20 @@ from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
-from fake_useragent import UserAgent
-from playwright.async_api import Browser, async_playwright, BrowserContext
-from itertools import cycle
-
 from classes.check_company_name_response import CheckCompanyNameResponse
+from classes.check_requisite_response import CheckRequisiteResponse
 from classes.contains_copyright import ContainsCopyrightResponse
 from classes.contains_payment_rules import ContainsPaymentRulesResponse
-from classes.check_requisite_response import CheckRequisiteResponse
+from classes.contains_user_agreement import ContainsUserAgreementResponse
 from classes.dns_resolver import resolve_dns
 from classes.page import Page
-from classes.const import Const
+from classes.link import Link
+from classes.download import Download
 
 __all__ = ['Host']
 
 
-class _AbstractHost(ABC):
-    @abstractmethod
-    async def load_pages(self) -> None:
-        """Обойти и загрузить внутренние страницы. Главная страница считается первым уровнем."""
-
-    @abstractmethod
-    def owns_url(self, url: str) -> bool:
-        """Проверить, владеет ли хост указанным URL."""
-
-    @abstractmethod
-    def pages(self, page_type: Literal["all", "internal", "external"] = "all") -> list[Page]:
-        """Вернуть найденные страницы выбранного типа."""
-
-    @abstractmethod
-    def resolve_dns(self) -> None:
-        """Вернуть IP-адрес хоста."""
-
-    @property
-    @abstractmethod
-    def links(self) -> Iterator[str]:
-        """
-        Вернуть ссылки, найденные на страницах сайта компании.
-        :return: Генератор ссылок
-        """
-
-    @abstractmethod
-    def check_inn(self) -> CheckRequisiteResponse:
-        """
-        Функция для проверки ИНН.
-
-        :return: Результат проверки: `Совпадает`, если какая-либо страница содержит
-            указанный реквизит хоста; `Не совпадает`, если ни одна страница не содержит
-            указанный реквизит, но найден другой; `Не найдено`, если на страницах хоста
-            не найдено ни одного значения реквизита.
-        """
-
-    @abstractmethod
-    def check_ogrn(self) -> CheckRequisiteResponse:
-        """
-        Функция для проверки ОГРН.
-
-        :return: Результат проверки: `Совпадает`, если какая-либо страница содержит
-            указанный реквизит хоста; `Не совпадает`, если ни одна страница не содержит
-            указанный реквизит, но найден другой; `Не найдено`, если на страницах хоста
-            не найдено ни одного значения реквизита.
-        """
-
-    @abstractmethod
-    def contains_company_name(self) -> CheckCompanyNameResponse:
-        """
-        Функция для проверки присутствия названия компании на сайте.
-
-        :return: Результат проверки: `Содержит`, если какая-либо страница содержит
-            указанное название компании; `Не содержит`, если ни одна страница не содержит
-            указанное название компании.
-        """
-
-    @abstractmethod
-    def contains_payment_rules(self) -> CheckCompanyNameResponse:
-        """
-        Функция для проверки присутствия правил оплаты на сайте.
-
-        :return: Результат проверки: `Содержит`, если какая-либо страница содержит
-            правила оплаты; `Не содержит`, если ни одна страница не содержит
-            правила оплаты.
-        """
-
-    @abstractmethod
-    def __eq__(self, other: object) -> bool: pass
-
-    @abstractmethod
-    def __hash__(self) -> int: pass
-
-    @abstractmethod
-    def __str__(self) -> str: pass
-
-    @classmethod
-    @abstractmethod
-    def get_all_instances(cls) -> Iterator[Self]:
-        """
-        Вернуть все экземпляры класса `Host`.
-
-        :return: Итератор экземпляров класса `Host`
-        """
-
-    @classmethod
-    @abstractmethod
-    def import_csv_bulk(
-            cls, csv_path: str, encoding: str | None = None
-    ) -> Iterator[Self]:
-        """
-        Импортировать данные для экземпляров класса `Host` из CSV-файла.
-
-        :return: Итератор экземпляров класса `Host`
-        """
-
-
-class Host(_AbstractHost):
+class Host:
     _instances: list["Host"] = []
 
     def __init__(
@@ -138,51 +38,57 @@ class Host(_AbstractHost):
         self.ip: str = ''
 
         self._pages: list[Page] = []
-        self._internal_pages: list[Page] = []
+        self._downloads: list[Download] = []
+        self._links: list[Link] = []
 
         Host._instances.append(self)
 
-    async def load_pages(self, max_pages: int = 50) -> None:
-        root: Page = Page(f"https://{self.hostname}/", self)
-        queue: deque[Page] = deque([root])
-        discovered_internal: dict[Page, bool] = {}
-        discovered_external: dict[Page, bool] = {}
+    async def load_links(self, max_pages: int = 50) -> None:
+        root: Link = Link(f"https://{self.hostname}/", self)
+        queue: deque[Link] = deque([root])
+        discovered_internal: dict[Link, bool] = {}
+        discovered_external: dict[Link, bool] = {}
 
         while len(discovered_internal) < max_pages and len(queue):
-            page = queue.popleft()
+            link: Link = queue.popleft()
 
-            if page.is_external:
-                discovered_external[page] = True
-            if page.is_external or discovered_internal.get(page) or discovered_external.get(page) or page.is_file:
+            if link.is_external:
+                discovered_external[link] = True
+                continue
+            if discovered_internal.get(link):
                 continue
 
-            discovered_internal[page] = True
-            await page.get()
+            discovered_internal[link] = True
+            page_or_download, response, result = \
+                read if (read := link.read())[1] is not None \
+                    else await link.get()
 
-            candidates: dict[Page, bool] = dict.fromkeys((Page(link, self) for link in page.links_in_page), True)
-            queue.extend(candidates)
+            if read[1] is not None:
+                print(f'URL {link.url} | Использован сохранённый ответ')
 
-        discovered_external.update(dict.fromkeys(filter(lambda page: page.is_external, queue), True))
+            if isinstance(page_or_download, Download):
+                continue
 
-        self._internal_pages = list(discovered_internal)[:max_pages]
-        self._pages = self._internal_pages + list(discovered_external)
+            elif isinstance(page_or_download, Page):
+                page: Page = page_or_download
+                candidates: dict[Link, bool] = dict.fromkeys(
+                    (Link(url, self) for url in page.links_in_page), True
+                )
+                queue.extend(candidates)
 
-    def pages(
-            self, page_type: Literal["all", "internal", "external"] = "all"
-    ) -> list[Page]:
-        try:
-            match page_type:
-                case "all":
-                    return self._pages.copy()
-                case "internal":
-                    return [page for page in self._pages if page.is_internal]
-                case "external":
-                    return [page for page in self._pages if page.is_external]
-                case _:
-                    raise ValueError(f"Указан неизвестный тип страниц: {page_type}")
+        discovered_external.update(dict.fromkeys(filter(lambda link: link.is_external, queue), True))
 
-        except Exception as e:
-            print(f'Ошибка Host().pages: {e}')
+        self._downloads = [Download(link.url, self) for link in discovered_internal if link.is_download]
+        self._pages = [Page(link.url, self) for link in discovered_internal if link.is_page]
+        self._links = list(discovered_internal) + list(discovered_external) + list(queue)
+
+    @property
+    def pages(self) -> list[Page]:
+        return self._pages
+
+    @property
+    def downloads(self) -> list[Download]:
+        return self._downloads
 
     async def resolve_dns(self) -> None:
         print(f'Определение IPv4 хоста {self.hostname}')
@@ -207,15 +113,15 @@ class Host(_AbstractHost):
 
             result = CheckRequisiteResponse(self.inn, '', '', 'Не найден')
 
-            # Проверка страниц на содержание ИНН
-            for page in filter(lambda page: not page.is_file, self.pages('internal')):
+            # Проверка страниц и документов на содержание ИНН
+            for resource in (*self.pages, *self.downloads):
                 try:
-                    candidates: set[str] = page.inn_found - {self.ogrn}
+                    candidates: set[str] = resource.inn_found - {self.ogrn}
                     if candidates:
                         result = CheckRequisiteResponse(
                             input_value = self.inn,
                             found_value = self.inn if self.inn in candidates else candidates.pop(),
-                            evidence = page.final_url,
+                            evidence = resource.url,
                             result = 'Совпадает' if self.inn in candidates else 'Не совпадает'
                         )
                         if self.inn in candidates:
@@ -237,15 +143,15 @@ class Host(_AbstractHost):
 
             result = CheckRequisiteResponse(self.ogrn, '', '', 'Не найден')
 
-            # Проверка страниц на содержание ОГРН
-            for page in filter(lambda page: not page.is_file, self.pages('internal')):
+            # Проверка страниц и документов на содержание ОГРН
+            for resource in (*self.pages, *self.downloads):
                 try:
-                    candidates: set[str] = page.ogrn_found - {self.inn}
+                    candidates: set[str] = resource.ogrn_found - {self.inn}
                     if candidates:
                         result = CheckRequisiteResponse(
                             input_value = self.ogrn,
                             found_value = self.ogrn if self.ogrn in candidates else candidates.pop(),
-                            evidence = page.final_url,
+                            evidence = resource.url,
                             result = 'Совпадает' if self.ogrn in candidates else 'Не совпадает'
                         )
                         if self.ogrn in candidates:
@@ -257,10 +163,11 @@ class Host(_AbstractHost):
 
         except Exception as e:
             print(f'Ошибка Host().check_ogrn: {e}')
+            return CheckRequisiteResponse('Нет данных', '', '', 'Нет данных')
 
     @property
     def contains_company_name(self) -> CheckCompanyNameResponse:
-        for page in self._internal_pages:
+        for page in self._pages:
             try:
                 if page.contains_company_name:
                     return CheckCompanyNameResponse('Содержит', page.url)
@@ -273,10 +180,10 @@ class Host(_AbstractHost):
     def contains_payment_rules(self) -> ContainsPaymentRulesResponse:
         evidences: list[str] | str = []
 
-        for page in self._internal_pages:
+        for resource in (*self.pages, *self.downloads):
             try:
-                if page.contains_payment_rules:
-                    evidences.append(page.url)
+                if resource.contains_payment_rules:
+                    evidences.append(resource.url)
             except:
                 pass
 
@@ -287,20 +194,31 @@ class Host(_AbstractHost):
 
     @property
     def contains_copyright(self) -> ContainsCopyrightResponse:
-        for page in self._internal_pages:
+        for resource in self.pages:
             try:
-                if page.contains_copyright:
-                    return ContainsCopyrightResponse('Содержит', page.url)
+                if resource.contains_copyright:
+                    return ContainsCopyrightResponse('Содержит', resource.url)
             except:
                 pass
         else:
             return ContainsCopyrightResponse('Не содержит', '')
 
     @property
+    def contains_user_agreement(self) -> ContainsUserAgreementResponse:
+        for resource in (*self.pages, *self.downloads):
+            try:
+                if resource.contains_user_agreement_html:
+                    return ContainsUserAgreementResponse('Содержит', resource.url)
+            except:
+                pass
+        else:
+            return ContainsUserAgreementResponse('Не содержит', '')
+
+    @property
     def links(self) -> Iterator[str]:
         discovered: set[str] = set()
 
-        for page in self.pages('internal'):
+        for page in self.pages:
             for link in page.links_in_page:
                 if link not in discovered:
                     discovered.add(link)
