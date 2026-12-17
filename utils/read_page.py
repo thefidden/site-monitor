@@ -38,6 +38,7 @@ def read(url: str, host: str) -> PageResponse | DownloadResponse | None:
         if 'html' in json_obj:
             return PageResponse(
                 status_code = json_obj['status_code'],
+                ok = json_obj['ok'],
                 base_url = json_obj['base_url'],
                 initial_url = json_obj['initial_url'],
                 final_url = json_obj['final_url'],

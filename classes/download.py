@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import json
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from classes.download_response import DownloadResponse
 from classes.link import Link
-from utils.utils import find_inn_text, find_ogrn_text, contains_payment_rules_text, contains_user_agreement_text
+from utils.contains_payment_rules_text import contains_payment_rules_text
+from utils.contains_user_agreement_text import contains_user_agreement_text
+from utils.find_ogrn_text import find_ogrn_text
+from utils.find_inn_text import find_inn_text
+from utils.find_requisites_text import find_requisites_text
 
 if TYPE_CHECKING:
     from classes.host import Host
@@ -63,8 +68,15 @@ class Download(Link):
             return None
 
     @property
-    def is_successful(self) -> bool:
-        return Path(self._response_path).exists()
+    def is_ok(self) -> bool:
+        return self.response is not None and bool(self.response.text)
+
+    @cached_property
+    def requisites_found(self) -> set[str]:
+        try:
+            return find_requisites_text(self.response.text)
+        except:
+            return set()
 
     @property
     def inn_found(self) -> set[str]:

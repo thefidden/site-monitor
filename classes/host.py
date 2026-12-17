@@ -7,11 +7,12 @@ from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
+import utils.contains_user_agreement_html
 from classes.check_company_name_response import CheckCompanyNameResponse
 from classes.check_requisite_response import CheckRequisiteResponse
-from classes.contains_copyright import ContainsCopyrightResponse
-from classes.contains_payment_rules import ContainsPaymentRulesResponse
-from classes.contains_user_agreement import ContainsUserAgreementResponse
+from classes.contains_copyright_response import ContainsCopyrightResponse
+from classes.contains_payment_rules_response import ContainsPaymentRulesResponse
+from classes.contains_user_agreement_response import ContainsUserAgreementResponse
 from classes.dns_resolver import resolve_dns
 from classes.page import Page
 from classes.link import Link
@@ -82,6 +83,9 @@ class Host:
         self._pages = [Page(link.url, self) for link in discovered_internal if link.is_page]
         self._links = list(discovered_internal) + list(discovered_external) + list(queue)
 
+    def count_ok_pages(self) -> int:
+        return sum(page.is_ok for page in self.pages)
+
     @property
     def pages(self) -> list[Page]:
         return self._pages
@@ -89,6 +93,26 @@ class Host:
     @property
     def downloads(self) -> list[Download]:
         return self._downloads
+
+    def links(
+            self,
+            selection: Literal['all', 'internal', 'external', 'ok'] = 'all'
+    ) -> list[str]:
+        links = [*self._pages, *self._downloads, *self._links]
+
+        match selection:
+            case 'internal':
+                links = filter(lambda link: link.is_internal, links)
+            case 'external':
+                links = filter(lambda link: link.is_external, links)
+            case 'ok':
+                links = filter(lambda link: link.is_internal and link.is_ok, links)
+            case 'all':
+                pass
+            case _:
+                return []
+
+        return list(map(lambda link: link.url, links))
 
     async def resolve_dns(self) -> None:
         print(f'Определение IPv4 хоста {self.hostname}')
@@ -116,7 +140,7 @@ class Host:
             # Проверка страниц и документов на содержание ИНН
             for resource in (*self.pages, *self.downloads):
                 try:
-                    candidates: set[str] = resource.inn_found - {self.ogrn}
+                    candidates: set[str] = resource.requisites_found - {self.ogrn}
                     if candidates:
                         result = CheckRequisiteResponse(
                             input_value = self.inn,
@@ -146,7 +170,7 @@ class Host:
             # Проверка страниц и документов на содержание ОГРН
             for resource in (*self.pages, *self.downloads):
                 try:
-                    candidates: set[str] = resource.ogrn_found - {self.inn}
+                    candidates: set[str] = resource.requisites_found - {self.inn}
                     if candidates:
                         result = CheckRequisiteResponse(
                             input_value = self.ogrn,
@@ -170,11 +194,11 @@ class Host:
         for page in self._pages:
             try:
                 if page.contains_company_name:
-                    return CheckCompanyNameResponse('Содержит', page.url)
+                    return CheckCompanyNameResponse(self.company, 'Содержит', page.url)
             except:
                 pass
         else:
-            return CheckCompanyNameResponse('Не содержит', '')
+            return CheckCompanyNameResponse(self.company, 'Не содержит', '')
 
     @property
     def contains_payment_rules(self) -> ContainsPaymentRulesResponse:
@@ -207,22 +231,12 @@ class Host:
     def contains_user_agreement(self) -> ContainsUserAgreementResponse:
         for resource in (*self.pages, *self.downloads):
             try:
-                if resource.contains_user_agreement_html:
+                if resource.contains_user_agreement:
                     return ContainsUserAgreementResponse('Содержит', resource.url)
             except:
                 pass
         else:
             return ContainsUserAgreementResponse('Не содержит', '')
-
-    @property
-    def links(self) -> Iterator[str]:
-        discovered: set[str] = set()
-
-        for page in self.pages:
-            for link in page.links_in_page:
-                if link not in discovered:
-                    discovered.add(link)
-                    yield link
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Host) and self.hostname == other.hostname
@@ -232,12 +246,6 @@ class Host:
 
     def __str__(self) -> str:
         return self.hostname
-
-    @classmethod
-    def get_all_instances(cls) -> Iterator[Self]:
-        for host in cls._instances:
-            if isinstance(host, cls):
-                yield host
 
     @classmethod
     def import_csv_bulk(

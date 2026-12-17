@@ -11,9 +11,13 @@ from bs4 import BeautifulSoup
 from classes.download_response import DownloadResponse
 from classes.page_response import PageResponse
 from classes.link import Link
+from utils.find_requisites_html import find_requisites_html
 from utils.get_page import get
-from utils.utils import find_requisite_html, contains_company_name_html, contains_payment_rules_html, \
-    contains_user_agreement_html
+from utils.contains_payment_rules_html import contains_payment_rules_html
+from utils.contains_user_agreement_html import contains_user_agreement_html
+from utils.find_ogrn_html import find_ogrn_html
+from utils.find_inn_html import find_inn_html
+from utils.contains_company_name_html import contains_company_name_html
 
 if TYPE_CHECKING:
     from classes.host import Host
@@ -56,6 +60,7 @@ class Page(Link):
 
             return PageResponse(
                 status_code = json_obj['status_code'],
+                ok = json_obj['ok'],
                 base_url = json_obj['base_url'],
                 initial_url = json_obj['initial_url'],
                 final_url = json_obj['final_url'],
@@ -105,16 +110,27 @@ class Page(Link):
         return result
 
     @property
+    def is_ok(self) -> bool:
+        return self.response is not None and self.response.status_code == 200
+
+    @cached_property
+    def requisites_found(self) -> set[str]:
+        try:
+            return find_requisites_html(self.response.html)
+        except:
+            return set()
+
+    @property
     def inn_found(self) -> set[str]:
         try:
-            return find_requisite_html(self.response.html, 'inn')
+            return find_inn_html(self.response.html)
         except:
             return set()
 
     @property
     def ogrn_found(self) -> set[str]:
         try:
-            return find_requisite_html(self.response.html, 'ogrn')
+            return find_ogrn_html(self.response.html)
         except:
             return set()
 
@@ -140,7 +156,7 @@ class Page(Link):
             return False
 
     @property
-    def contains_user_agreement_html(self) -> bool:
+    def contains_user_agreement(self) -> bool:
         try:
             return contains_user_agreement_html(self.response.html)
         except:
@@ -158,6 +174,7 @@ class Page(Link):
             file = Path(self._response_path)
             data = {
                 'status_code': response.status_code,
+                'ok': response.ok,
                 'base_url': response.base_url,
                 'initial_url': response.initial_url,
                 'final_url': response.final_url,
