@@ -13,8 +13,6 @@ import pdfplumber
 from playwright.async_api import Download
 from w3lib.url import canonicalize_url
 
-from classes.const import Const
-
 
 def file_age_hours(path: str | Path) -> float:
     """Вернуть число часов с последнего изменения файла."""
@@ -65,12 +63,3 @@ async def process_document_download(download: Download) -> str:
     return text
 
 
-def read_url_blacklist() -> set[str]:
-    return {
-        line.strip()
-        for line in Path(Const.BASE_DIR, 'url_blacklist.txt')
-        .read_text(encoding = 'utf-8')
-        .strip()
-        .splitlines()
-        if line.strip()
-    }

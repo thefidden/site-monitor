@@ -8,31 +8,34 @@ from playwright.async_api import async_playwright
 
 from classes.const import Const
 from classes.host import Host
-from utils.utils import read_url_blacklist
 
 
 def print_host(host: Host) -> None:
-    pages = host.pages
-    responses = [page.response for page in pages]
+    responses = [page.response for page in host.pages('all')]
+
     print('Хост', host.hostname)
-    print('\tПроверено внутренних страниц:', len(pages))
-    print('\tУспешных ответов:', sum(response.ok for response in responses))
     print('\tIPv4:', host.ip)
+
+    print('\tОбнаружено ссылок:', host.count_links('all'))
+    print('\tВнутренние ссылки:', host.count_links('internal'), 'из', host.count_links('all'))
+
+    print('\tСканировано страниц:', host.count_links('page'))
+    print('\tСканировано документов:', host.count_links('download'))
+
+    print('\tУспешные ответы:', sum(response.ok for response in responses), 'из', len(responses))
+
     print('\tИНН:', host.check_inn())
     print('\tОГРН:', host.check_ogrn())
+
     print('\tНазвание компании:', host.contains_company_name)
     print('\tПравила оплаты:', host.contains_payment_rules)
-    print('\tПользовательское соглашение на сайте:', host.contains_user_agreement)
+    print('\tПользовательское соглашение:', host.contains_user_agreement)
     print('\tКопирайт на сайте:', host.contains_copyright)
-    print('\tРабочие страницы:', host.count_ok_pages(), 'из', len(host.pages))
-    print('\tВнутренние ссылки:', host.links('internal')[:10])
-    print('\tВнешние ссылки:', host.links('external')[:10])
-    print('\tОбнаружено ссылок:', len(host.links('all')))
+
 
 async def main() -> None:
     Const.BASE_DIR = Path.cwd()
     Const.USER_PROFILES_DIR = Path(Const.BASE_DIR, 'user-profile')
-    Const.URL_BLACKLIST = read_url_blacklist()
 
     hosts: list[Host] = list(Host.import_csv_bulk("websites_ip.csv", encoding = "cp1251"))
 
@@ -44,9 +47,11 @@ async def main() -> None:
                 *(
                     task
                     for host in hosts
-                    for task in (host.resolve_dns(), host.load_links(max_pages = 100))
+                    for task in (host.resolve_dns(), host.load_links(max_pages = 200))
                 )
             )
+
+            print(f'Отчет сохранен: {Host.export_to_excel()}')
 
             for host in hosts:
                 print_host(host)

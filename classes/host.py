@@ -1,24 +1,30 @@
 import csv
 from collections import deque
 from collections.abc import Iterator
-from functools import cached_property
 from io import StringIO
 from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
+from openpyxl import Workbook
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+from datetime import datetime
 
-import utils.contains_user_agreement_html
 from classes.check_company_name_response import CheckCompanyNameResponse
 from classes.check_requisite_response import CheckRequisiteResponse
 from classes.contains_copyright_response import ContainsCopyrightResponse
 from classes.contains_payment_rules_response import ContainsPaymentRulesResponse
 from classes.contains_user_agreement_response import ContainsUserAgreementResponse
 from classes.dns_resolver import resolve_dns
-from classes.page import Page
-from classes.link import Link
 from classes.download import Download
+from classes.download_response import DownloadResponse
+from classes.link import Link
+from classes.page import Page
 
 __all__ = ['Host']
+
+from classes.page_response import PageResponse
 
 
 class Host:
@@ -49,6 +55,7 @@ class Host:
         queue: deque[Link] = deque([root])
         discovered_internal: dict[Link, bool] = {}
         discovered_external: dict[Link, bool] = {}
+        counter = 0
 
         while len(discovered_internal) < max_pages and len(queue):
             link: Link = queue.popleft()
@@ -64,8 +71,12 @@ class Host:
                 read if (read := link.read())[1] is not None \
                     else await link.get()
 
-            if read[1] is not None:
-                print(f'URL {link.url} | Использован сохранённый ответ')
+            # if read[1] is not None:
+            #     print(f'URL {link.url} | Использован сохранённый ответ')
+
+            if isinstance(page_or_download, Page | Download):
+                counter += 1
+                print(f'{counter}: Хост {self.hostname} | URL {page_or_download.url} | Успешная загрузка')
 
             if isinstance(page_or_download, Download):
                 continue
@@ -77,52 +88,76 @@ class Host:
                 )
                 queue.extend(candidates)
 
-        discovered_external.update(dict.fromkeys(filter(lambda link: link.is_external, queue), True))
+        links_remaining = dict.fromkeys(queue, None)
+        links_remaining_internal = filter(lambda link: link.is_internal, links_remaining)
+        links_remaining_external = filter(lambda link: link.is_external, links_remaining)
+
+        discovered_internal.update(dict.fromkeys(links_remaining_internal, True))
+        discovered_external.update(dict.fromkeys(links_remaining_external, True))
 
         self._downloads = [Download(link.url, self) for link in discovered_internal if link.is_download]
         self._pages = [Page(link.url, self) for link in discovered_internal if link.is_page]
-        self._links = list(discovered_internal) + list(discovered_external) + list(queue)
+        self._links = [*discovered_internal, *discovered_external]
 
-    def count_ok_pages(self) -> int:
-        return sum(page.is_ok for page in self.pages)
+    def pages(
+            self,
+            selection: Literal['all', 'ok'] = 'all'
+    ) -> list[Page]:
+        match selection:
+            case 'all':
+                return self._pages
+            case 'ok':
+                return list(filter(lambda page: page.is_ok, self._pages))
 
-    @property
-    def pages(self) -> list[Page]:
-        return self._pages
-
-    @property
-    def downloads(self) -> list[Download]:
-        return self._downloads
+    def count_pages(
+            self,
+            selection: Literal['all', 'ok'] = 'all'
+    ) -> int:
+        match selection:
+            case 'all':
+                return len(self._pages)
+            case 'ok':
+                return sum(page.is_ok for page in self._pages)
 
     def links(
             self,
-            selection: Literal['all', 'internal', 'external', 'ok'] = 'all'
+            selection: Literal['all', 'internal', 'external', 'download', 'page'] = 'all'
     ) -> list[str]:
-        links = [*self._pages, *self._downloads, *self._links]
-
         match selection:
             case 'internal':
-                links = filter(lambda link: link.is_internal, links)
+                return [link.url for link in self._links if link.is_internal]
             case 'external':
-                links = filter(lambda link: link.is_external, links)
-            case 'ok':
-                links = filter(lambda link: link.is_internal and link.is_ok, links)
+                return [link.url for link in self._links if link.is_external]
+            case 'download':
+                return [link.url for link in self._links if link.is_download]
+            case 'page':
+                return [link.url for link in self._links if link.is_page]
             case 'all':
-                pass
+                return [link.url for link in self._links]
             case _:
                 return []
 
-        return list(map(lambda link: link.url, links))
+    def count_links(
+            self,
+            selection: Literal['all', 'internal', 'external', 'download', 'page'] = 'all'
+    ) -> int:
+        match selection:
+            case 'internal':
+                return sum(link.is_internal for link in self._links)
+            case 'external':
+                return sum(link.is_external for link in self._links)
+            case 'download':
+                return len(self._downloads)
+            case 'page':
+                return len(self._pages)
+            case 'all':
+                return len(self._links)
 
     async def resolve_dns(self) -> None:
         print(f'Определение IPv4 хоста {self.hostname}')
         self.ip = await resolve_dns(self.hostname)
         if not self.ip:
             print(f'Не удалось определить IPv4 хоста {self.hostname}')
-
-    @cached_property
-    def _hostname_ascii(self) -> str:
-        return self.hostname.encode("idna").decode("ascii").lower().removeprefix("www.")
 
     def owns_url(self, url: str) -> bool:
         hostname = urlsplit(url).hostname or ""
@@ -138,7 +173,7 @@ class Host:
             result = CheckRequisiteResponse(self.inn, '', '', 'Не найден')
 
             # Проверка страниц и документов на содержание ИНН
-            for resource in (*self.pages, *self.downloads):
+            for resource in (*self.pages(), *self.downloads):
                 try:
                     candidates: set[str] = resource.requisites_found - {self.ogrn}
                     if candidates:
@@ -168,7 +203,7 @@ class Host:
             result = CheckRequisiteResponse(self.ogrn, '', '', 'Не найден')
 
             # Проверка страниц и документов на содержание ОГРН
-            for resource in (*self.pages, *self.downloads):
+            for resource in (*self.pages(), *self.downloads):
                 try:
                     candidates: set[str] = resource.requisites_found - {self.inn}
                     if candidates:
@@ -190,6 +225,14 @@ class Host:
             return CheckRequisiteResponse('Нет данных', '', '', 'Нет данных')
 
     @property
+    def downloads(self) -> list[Download]:
+        return self._downloads
+
+    @property
+    def _hostname_ascii(self) -> str:
+        return self.hostname.encode("idna").decode("ascii").lower().removeprefix("www.")
+
+    @property
     def contains_company_name(self) -> CheckCompanyNameResponse:
         for page in self._pages:
             try:
@@ -204,7 +247,7 @@ class Host:
     def contains_payment_rules(self) -> ContainsPaymentRulesResponse:
         evidences: list[str] | str = []
 
-        for resource in (*self.pages, *self.downloads):
+        for resource in (*self.pages(), *self.downloads):
             try:
                 if resource.contains_payment_rules:
                     evidences.append(resource.url)
@@ -218,7 +261,7 @@ class Host:
 
     @property
     def contains_copyright(self) -> ContainsCopyrightResponse:
-        for resource in self.pages:
+        for resource in self.pages():
             try:
                 if resource.contains_copyright:
                     return ContainsCopyrightResponse('Содержит', resource.url)
@@ -229,7 +272,7 @@ class Host:
 
     @property
     def contains_user_agreement(self) -> ContainsUserAgreementResponse:
-        for resource in (*self.pages, *self.downloads):
+        for resource in (*self.pages(), *self.downloads):
             try:
                 if resource.contains_user_agreement:
                     return ContainsUserAgreementResponse('Содержит', resource.url)
@@ -248,10 +291,8 @@ class Host:
         return self.hostname
 
     @classmethod
-    def import_csv_bulk(
-            cls, csv_path: str, encoding: str | None = None
-    ) -> Iterator[Self]:
-        path = Path(csv_path)
+    def import_csv_bulk(cls, path: str, encoding: str | None = None) -> Iterator[Self]:
+        path = Path(path)
 
         try:
             content = path.read_text(encoding = encoding or "utf-8-sig")
@@ -272,3 +313,169 @@ class Host:
                     inn = row[4].strip(),
                     ogrn = row[5].strip(),
                 )
+
+    @classmethod
+    def export_to_excel(cls, path: str | Path = '.') -> Path:
+        """Экспортировать все созданные экземпляры в единый отчет."""
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.freeze_panes = 'B1'
+        edge = Side(style = 'thin', color = 'FF000000')
+        border = Border(left = edge, right = edge, top = edge, bottom = edge)
+        for row in sheet.iter_rows(min_row = 1, max_row = max(3, len(cls._instances) + 3), max_col = 25):
+            for cell in row:
+                cell.border = border
+        sheet.title = 'Отчет'
+        green = PatternFill(fill_type = 'solid', fgColor = 'FF90EE90', bgColor = 'FF90EE90')
+        red = PatternFill(fill_type = 'solid', fgColor = 'FFFFB6C1', bgColor = 'FFFFB6C1')
+        orange = PatternFill(fill_type = 'solid', fgColor = 'FFFFCC66', bgColor = 'FFFFCC66')
+        white = PatternFill(fill_type = 'solid', fgColor = 'FFFFFFFF', bgColor = 'FFFFFFFF')
+        sheet['A1'] = 'Дата проверки:'
+        sheet['B1'] = datetime.now().strftime('%d.%m.%Y')
+        headers = ['Наименование', 'Адрес URL', 'Текущий IP', 'Ссылки на сайте',
+                   'Копирайт на сайте', 'Пользовательское соглашение', 'Правила оплаты',
+                   'Название организации', 'ИНН', 'ОГРН', 'Подозрительные ссылки']
+
+        for col, header in enumerate(headers[:5], start = 1):
+            sheet.cell(2, col, header)
+            sheet.merge_cells(start_row = 2, start_column = col, end_row = 3, end_column = col)
+
+        for col, header in zip((6, 8, 10, 13, 16, 19), headers[5:]):
+            has_input = col in (10, 13, 16)
+            sheet.cell(2, col, header)
+            sheet.merge_cells(start_row = 2, start_column = col, end_row = 2, end_column = col + 1 + has_input)
+            if has_input:
+                sheet.cell(3, col, 'Искомое значение')
+            sheet.cell(3, col + has_input, 'Результат проверки')
+            sheet.cell(3, col + 1 + has_input, 'Доказательство')
+
+        for col, header in enumerate(('Обнаружено ссылок', 'Внутренние ссылки', 'Внешние ссылки',
+                                      'Сканировано страниц', 'Сканировано документов'), start = 21):
+            sheet.cell(2, col, header)
+            sheet.merge_cells(start_row = 2, start_column = col, end_row = 3, end_column = col)
+
+        for row in sheet.iter_rows(min_row = 2, max_row = 3, max_col = 25):
+            for cell in row:
+                cell.alignment = Alignment(horizontal = 'center', vertical = 'center', wrap_text = True)
+                cell.font = Font(name = 'Calibri', size = 11, bold = True)
+
+        for start, end, color in ((6, 7, 'FFC5D9F1'), (8, 9, 'FFDDD9C4'),
+                                  (10, 12, 'FFF2DCDB'), (13, 15, 'FFEBF1DE'),
+                                  (16, 18, 'FFE4DFEC'), (19, 20, 'FFDAEEF3')):
+            fill = PatternFill(fill_type = 'solid', fgColor = color)
+            for row in sheet.iter_rows(min_row = 2, max_row = 3, min_col = start, max_col = end):
+                for cell in row:
+                    cell.fill = fill
+
+        widths = [55.285, 19, 16.711, 15.855, 18] + [19.57, 15.57] * 2 + [19.57, 19.57, 15.57] * 3 + [19.57, 15.57] + [
+            20] * 5
+
+        for col, width in enumerate(widths, start = 1):
+            sheet.column_dimensions[get_column_letter(col)].width = width
+
+        broken_sheet = workbook.create_sheet('Нерабочие страницы')
+        broken_host_col = 0
+
+        for row, host in enumerate(cls._instances, start = 4):
+            agreement = host.contains_user_agreement
+            payment = host.contains_payment_rules
+            company = host.contains_company_name
+            copyright_result = host.contains_copyright
+            inn = host.check_inn()
+            ogrn = host.check_ogrn()
+            pages = host.pages()
+            page_responses = [(page.url, page.response) for page in pages]
+            broken_urls = list(dict.fromkeys(url for url, response in page_responses
+                                             if response is not None and response.ok is False))
+            working_count = sum(response is not None and response.ok is True for _, response in page_responses)
+            status = ('частично' if working_count and broken_urls else 'рабочие' if working_count
+                      else 'нерабочие' if broken_urls else 'нет данных')
+            if broken_urls:
+                broken_host_col += 1
+                header = broken_sheet.cell(1, broken_host_col, host.hostname)
+                header.hyperlink = f'https://{host.hostname}/'
+                header.font = Font(name = 'Calibri', size = 11, bold = True)
+                broken_sheet.column_dimensions[get_column_letter(broken_host_col)].width = 45
+                for broken_row, url in enumerate(broken_urls, start = 2):
+                    cell = broken_sheet.cell(broken_row, broken_host_col, url)
+                    cell.hyperlink = url
+            values = [host.company, host.hostname, host.ip,
+                      status,
+                      'есть' if copyright_result.result == 'Содержит' else 'отсутствует',
+                      'есть' if agreement.result == 'Содержит' else 'отсутствует', agreement.evidence,
+                      'есть' if payment.result == 'Содержит' else 'отсутствует', payment.evidence.split(', ')[0],
+                      host.company, 'есть' if company.result == 'Содержит' else 'отсутствует', company.evidence,
+                      host.inn, ('нет данных' if not host.inn or inn is None or inn.result in ('Нет данных', 'Не удалось проверить')
+                                 else 'совпадение' if inn.result == 'Совпадает'
+                                 else 'несовпадение' if inn.result == 'Не совпадает' else 'не обнаружено'), inn.evidence if inn else '',
+                      host.ogrn, ('нет данных' if not host.ogrn or ogrn is None or ogrn.result in ('Нет данных', 'Не удалось проверить')
+                                  else 'совпадение' if ogrn.result == 'Совпадает'
+                                  else 'несовпадение' if ogrn.result == 'Не совпадает' else 'не обнаружено'), ogrn.evidence if ogrn else '',
+                      'отсутствуют', '',
+                      host.count_links('all'), host.count_links('internal'), host.count_links('external'),
+                      host.count_pages('all'), host.count_links('download')]
+
+            for col, value in enumerate(values, start = 1):
+                cell = sheet.cell(row, col)
+                cell.alignment = Alignment(horizontal = 'left', vertical = 'center')
+                cell.value = value
+                if col in (7, 9, 12, 15, 18, 20) and value:
+                    cell.hyperlink = value
+
+            # Задаем исходный цвет сразу, а правила ниже обновят его при изменении результата.
+            for col in (4, 5, 6, 8, 11, 14, 17, 19):
+                result = values[col - 1]
+                fill = (white if result == 'нет данных' else
+                        orange if result in ('частично', 'не обнаружено') else
+                        green if result in ('рабочие', 'есть', 'отсутствуют', 'совпадение') else red)
+                sheet.cell(row, col).fill = fill
+                if col >= 6:
+                    sheet.cell(row, col + 1).fill = fill
+
+        end = max(4, len(cls._instances) + 3)
+
+        for result_col, last_col, positive, negative in (
+                ('D', 'D', 'рабочие', 'нерабочие'), ('E', 'E', 'есть', 'отсутствует'),
+                ('F', 'G', 'есть', 'отсутствует'), ('H', 'I', 'есть', 'отсутствует'),
+                ('K', 'L', 'есть', 'отсутствует'), ('N', 'O', 'совпадение', 'несовпадение'),
+                ('Q', 'R', 'совпадение', 'несовпадение'), ('S', 'T', 'есть', 'отсутствует'),
+        ):
+            target = f'{result_col}4:{last_col}{end}'
+
+            for text, fill in ((positive, green), (negative, red)):
+                sheet.conditional_formatting.add(
+                    target,
+                    FormulaRule(formula = [f'${result_col}4="{text}"'], fill = fill)
+                )
+
+            if result_col in ('N', 'Q'):
+                sheet.conditional_formatting.add(
+                    target,
+                    FormulaRule(formula = [f'${result_col}4="нет данных"'], fill = white)
+                )
+                sheet.conditional_formatting.add(
+                    target,
+                    FormulaRule(formula = [f'${result_col}4="не обнаружено"'], fill = orange)
+                )
+            if result_col == 'D':
+                sheet.conditional_formatting.add(
+                    target,
+                    FormulaRule(formula = [f'${result_col}4="частично"'], fill = orange)
+                )
+                sheet.conditional_formatting.add(
+                    target,
+                    FormulaRule(formula = [f'${result_col}4="нет данных"'], fill = white)
+                )
+            if result_col == 'S':
+                sheet.conditional_formatting.add(
+                    target,
+                    FormulaRule(formula = [f'${result_col}4="отсутствуют"'], fill = green)
+                )
+
+        directory = Path(path)
+        directory.mkdir(parents = True, exist_ok = True)
+        report = directory / f'Отчет {datetime.now():%d-%m-%Y %H-%M}.xlsx'
+        workbook.save(report)
+
+        return report

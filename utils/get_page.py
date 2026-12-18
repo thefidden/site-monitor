@@ -43,20 +43,6 @@ _ATTEMPTS = len(_PROXIES)
 _SUPPORTED_DOWNLOAD_EXTENSIONS = {'.pdf'}
 
 
-def _with_url_blacklist(func: callable):
-    """Проверить, что ссылка не находится в черном списке ссылок"""
-
-    @wraps(func)
-    async def wrapper(url: str, host: str) -> PageResponse | DownloadResponse | None:
-        if url not in Const.URL_BLACKLIST:
-            return await func(url, host)
-        else:
-            print(f'Пропуск ссылки {url}: ссылка находится в черном списке ссылок')
-            return None
-
-    return wrapper
-
-
 def _with_browser_tab_limit(func: callable):
     """Ограничить общее количество одновременно открытых вкладок браузера"""
 
@@ -156,7 +142,7 @@ def _with_browser_context(func: callable):
                     if (result := await func(url, host)) is None:
                         await new_context(new_proxy = True)
 
-                    elif result is not _DOWNLOAD and result.ok:
+                    elif isinstance(result, PageResponse) and result.ok:
                         print(f'URL: {url} | Получен успешный ответ от прокси {_PROXIES[_HOST_PROXY_INDEXES[host]]}')
 
                     return result
@@ -174,22 +160,25 @@ def _with_attempts(func: callable):
     @wraps(func)
     async def wrapper(url: str, host: str) -> PageResponse | DownloadResponse | None:
         attempts, attempt = _ATTEMPTS, -1
-        result: PageResponse | DownloadResponse | _DOWNLOAD | None = None
-        last_response: PageResponse | None = None
+        last_response: PageResponse | DownloadResponse | None = None
 
         while (attempt := attempt + 1) < attempts:
             print(f'URL {url} | Попытка {attempt + 1}')
 
-            result = await func(url, host)
+            response: PageResponse | DownloadResponse | _DOWNLOAD | None = await func(url, host)
 
-            if result is _DOWNLOAD:
+            if response is _DOWNLOAD:
                 return None
-            if isinstance(result, PageResponse):
-                last_response = result
-                if result.status_code == 404:
+
+            if isinstance(response, PageResponse):
+                last_response = response
+                if response.status_code == 404:
                     attempts = min(len(_PROXIES), attempt + len(_PROXIES))
-            if result is not None and result.ok:
-                return result
+                else:
+                    return response
+            elif isinstance(response, DownloadResponse):
+                return response
+
         else:
             print(f'URL {url} | Не удалось получить успешный ответ за {attempts} попыток')
             return last_response
@@ -263,7 +252,6 @@ def _with_browser_tab(func: callable):
     return wrapper
 
 
-@_with_url_blacklist
 @_with_attempts
 @_with_browser_context
 @_with_host_tab_limit
@@ -275,7 +263,12 @@ async def get(tab: Page, url: str, host: str) -> PageResponse | None:
         await route.abort()
 
     await tab.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,mp4,exe}", abort_route)
-    response = await tab.goto(url, wait_until = "domcontentloaded", timeout = 10000)
+
+    try:
+        response = await tab.goto(url, wait_until = "domcontentloaded", timeout = 15000)
+    except PlaywrightTimeoutError:
+        print(f'URL {url} | Таймаут ответа')
+        return None
 
     if response is None:
         print(f'URL {url} | Нет ответа')
@@ -283,15 +276,16 @@ async def get(tab: Page, url: str, host: str) -> PageResponse | None:
 
     print(f'URL {url} | HTTP-статус: {response.status}')
 
-    if response.ok:
+    if isinstance(response, PageResponse) and response.ok:
         try:
             await tab.wait_for_selector(
                 'a[href], div[href], div[data-download-url]',
                 state = 'attached',
-                timeout = 10000,
+                timeout = 15000,
             )
         except PlaywrightTimeoutError:
-            pass
+            print(f'URL {url} | Таймаут загрузки HTML-тегов a[href], div[href], div[data-download-url]')
+            return None
 
     return PageResponse(
         status_code = response.status,

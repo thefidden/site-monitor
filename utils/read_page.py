@@ -1,29 +1,13 @@
 import json
 from hashlib import sha256
 from pathlib import Path
-from functools import wraps
 
 from classes.download_response import DownloadResponse
 from classes.page_response import PageResponse
-from classes.const import Const
 
 __all__ = ['read']
 
 
-def _with_url_blacklist(func: callable):
-    """Проверить, что ссылка не находится в черном списке ссылок"""
-
-    @wraps(func)
-    def wrapper(url: str, host: str):
-        if url not in Const.URL_BLACKLIST:
-            return func(url, host)
-        else:
-            return None
-
-    return wrapper
-
-
-@_with_url_blacklist
 def read(url: str, host: str) -> PageResponse | DownloadResponse | None:
     try:
         url_hash = sha256(url.encode('utf-8')).hexdigest()

@@ -35,17 +35,11 @@ class Page(Link):
 
         response: PageResponse | DownloadResponse | None = await get(self.url, self.host.hostname)
 
-        if response is None:
+        if not isinstance(response, (PageResponse, DownloadResponse)):
             return 'Failure'
 
         self.save(response)
         return 'Success'
-
-    @cached_property
-    def is_file(self) -> bool:
-        file_extensions = ('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip', '.rar', '.7z', '.exe')
-        path = unquote(urlsplit(self.url).path).lower().rstrip('/')
-        return path.endswith(file_extensions) or path.endswith('/download')
 
     @property
     def response(self) -> PageResponse | None:
