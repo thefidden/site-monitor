@@ -1,10 +1,53 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import unquote, urlsplit
 from unicodedata import normalize
 
 
-def contains_user_agreement_text(text: str) -> bool:
+__all__ = ['contains_user_agreement_text']
+
+
+
+# Разные аспекты условий использования. Повторы одного аспекта не увеличивают балл.
+_AGREEMENT_TOPICS = tuple(re.compile(pattern, re.I) for pattern in (
+    r"\b(?:акцепт\w*|принятие условий|соглас\w+ с условиями|you agree|acceptance of)\b",
+    r"\b(?:регистраци\w*|уч[её]тн\w* запис\w*|аккаунт\w*|account registration)\b",
+    r"\b(?:предоставлени\w* доступа|порядок (?:доступа|использования)|правил\w* использования|access to the service)\b",
+    r"\b(?:права и обязанности|пользователь (?:обязан|обязуется|не вправе)|user obligations)\b",
+    r"\b(?:запрещ[её]нн\w+ действия|пользователю запрещается|you may not|prohibited use)\b",
+    r"\b(?:ограничение ответственности|нес[её]т ответственности|limitation of liability)\b",
+    r"\b(?:урегулирование споров|разрешение споров|применимое право|governing law|dispute resolution)\b",
+    r"\b(?:расторжени\w* соглашения|прекращение действия|блокировк\w* аккаунта|terminate (?:your|the) account)\b",
+    r"\b(?:изменени\w* (?:соглашения|условий)|новая редакция|amend (?:these|the) terms)\b",
+    r"\b(?:интеллектуальн\w+ собственност\w*|лицензи\w+ на|intellectual property)\b",
+))
+_URL_WORDS = re.compile(
+    r"(?<![^\W\d_])(?:terms|agreement|rules|eula|tos|offer|oferta|"
+    r"оферт[аы]|соглашени[ея]|условия|правила|privacy|person)(?![^\W\d_])", re.I
+)
+_AGREEMENT_SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
+
+
+def _agreement_score(
+        content: str, url: str, *, named: bool, offer: bool, introduction: bool
+) -> int:
+    clauses = {
+        " ".join(clause.casefold().split())
+        for clause in _AGREEMENT_SENTENCE.split(content)
+        if len(clause) >= 30
+    }
+    relevant = {clause for clause in clauses if any(topic.search(clause) for topic in _AGREEMENT_TOPICS)}
+    topics = sum(bool(topic.search(content)) for topic in _AGREEMENT_TOPICS)
+
+    parts = urlsplit(url)
+    url_words = {word.group().casefold() for word in _URL_WORDS.finditer(unquote(parts.path + " " + parts.fragment))}
+    url_score = 3 if url_words - {"privacy", "person"} else 1 if url_words else 0
+    identity_score = (10 if named else 5 if offer else 0) + (4 if introduction else 0)
+    return 1 + identity_score + 2 * topics + min(len(relevant), 8) + url_score
+
+
+def contains_user_agreement_text(text: str, url: str = "") -> tuple[bool, int]:
     """Определить, содержит ли текст документа пользовательское соглашение.
 
     Ищет русские и английские заголовки и вводные формулировки соглашения,
@@ -13,13 +56,13 @@ def contains_user_agreement_text(text: str) -> bool:
     или ссылки на соглашение недостаточно. Оферта учитывается, если она
     устанавливает правила доступа и обязанности пользователя сервиса.
 
-    Использует только text. Учитывает переносы строк и слов при извлечении
+    Учитывает переносы строк и слов при извлечении
     из PDF, пробельные и невидимые символы, двуязычные заголовки.
     Может найти соглашение внутри сборника документов. Не восстанавливает
-    отсутствующий текст и исходное расположение колонок. Возвращает bool.
+    отсутствующий текст и исходное расположение колонок. Возвращает пару (наличие соглашения, баллы подробности).
     """
     if not text.strip():
-        return False
+        return False, 0
 
     text = normalize("NFKC", text).replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"\u00ad[ \t]*\n[ \t]*", "", text)
@@ -62,11 +105,14 @@ def contains_user_agreement_text(text: str) -> bool:
         r"\b(?:доступ\s+к\s+(?:сайту|сервису|платформе|функционалу)|"
         r"регистраци\w*[^.!?]{0,60}(?:аккаунт\w*|уч[её]тн\w*\s+запис\w*)|"
         r"использовани\w*\s+личн\w*\s+кабинет\w*|"
+        r"пользователь\s+(?:обязан|обязуется)\s+использовать\s+(?:сайт|сервис|платформу)\b|"
         r"access(?:ing)?\s+(?:to\s+)?(?:this|the|our)\s+(?:site|website|service|platform)|"
         r"(?:create|creating|register|registering)\s+(?:an?|your)\s+account|"
         r"account\s+registration)\b",
         r"\b(?:(?:пользователь|клиент)\s+(?:обязан|обязуется|не\s+вправе|вправе)|"
         r"пользователю\s+запрещается|права\s+и\s+обязанности\s+пользователя|"
+        r"если\s+(?:пользователь|клиент|заказчик)\s+не\s+согласен\s+с\s+условиями,\s+"
+        r"(?:он\s+)?(?:должен|обязан)\s+прекратить\s+использование\s+(?:сайта|сервиса|платформы)|"
         r"вы\s+обязаны|you\s+(?:must|may\s+not|agree\s+not\s+to|are\s+responsible\s+for)|"
         r"prohibited\s+(?:activities|conduct|use)|user\s+obligations)\b",
         r"\b(?:ограничение\s+ответственности|нес[её]т\s+ответственности|"
@@ -75,20 +121,24 @@ def contains_user_agreement_text(text: str) -> bool:
         r"dispute\s+resolution|terminate\s+(?:your|the)\s+account)\b",
     )
 
-    def contains_conditions(start: int, *, is_offer: bool, minimum_clauses: int = 2) -> bool:
-        """Проверить условия после начала соглашения до следующего документа."""
+    def agreement_content(start: int) -> str:
+        """Получить условия до начала следующего документа."""
         end = other_document.search(text, start)
-        content = " ".join(text[start:end.start() if end else len(text)].split())
+        return text[start:end.start() if end else len(text)]
+
+    def contains_conditions(content: str, *, is_offer: bool, minimum_clauses: int = 2) -> bool:
+        normalized = " ".join(content.split())
         acceptance, access, obligations, liability = (
-            bool(re.search(pattern, content)) for pattern in clause_patterns
+            bool(re.search(pattern, normalized)) for pattern in clause_patterns
         )
         if is_offer:
             return acceptance and access and obligations
         return sum((acceptance, access, obligations, liability)) >= minimum_clauses
 
     for match in introduction.finditer(text):
-        if contains_conditions(match.start(), is_offer=False, minimum_clauses=1):
-            return True
+        content = agreement_content(match.start())
+        if contains_conditions(content, is_offer=False, minimum_clauses=1):
+            return True, _agreement_score(content, url, named=True, offer=False, introduction=True)
     for match in heading.finditer(text):
         # Пропускаем отрицания и ссылки, стоящие сразу после названия.
         following = text[match.end():match.end() + 120]
@@ -99,6 +149,11 @@ def contains_user_agreement_text(text: str) -> bool:
             following,
         ):
             continue
-        if contains_conditions(match.start(), is_offer=False):
-            return True
-    return any(contains_conditions(match.start(), is_offer=True) for match in offer.finditer(text))
+        content = agreement_content(match.start())
+        if contains_conditions(content, is_offer=False):
+            return True, _agreement_score(content, url, named=True, offer=False, introduction=False)
+    for match in offer.finditer(text):
+        content = agreement_content(match.start())
+        if contains_conditions(content, is_offer=True):
+            return True, _agreement_score(content, url, named=False, offer=True, introduction=False)
+    return False, 0

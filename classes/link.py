@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from functools import cached_property
 from hashlib import sha256
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -10,6 +9,7 @@ from w3lib.url import canonicalize_url
 
 from classes.download_response import DownloadResponse
 from classes.page_response import PageResponse
+from const import *
 from utils.get_page import get
 from utils.read_page import read
 
@@ -32,7 +32,7 @@ class Link:
 
     async def get(self) -> tuple[
         'Link',
-        PageResponse | DownloadResponse | None,
+        PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR,
         Literal['Success', 'Failure']
     ]:
         from classes.download import Download
@@ -41,10 +41,12 @@ class Link:
         if self.is_external:
             return self, None, 'Failure'
 
-        response: PageResponse | DownloadResponse | None = await get(self.url, self.host.hostname)
+        response: \
+            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+            = await get(self.url, self.host.hostname)
 
-        if response is None:
-            return self, None, 'Failure'
+        if response in {PAGE_TIMEOUT, PAGE_ERROR}:
+            return self, response, 'Failure'
 
         descendant = \
             Page(self.url, self.host) if isinstance(response, PageResponse) \

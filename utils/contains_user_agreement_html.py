@@ -1,11 +1,55 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import unquote, urlsplit
 
+from lxml import etree
 from lxml import html as lxml_html
 
 
-def contains_user_agreement_html(html: str) -> bool:
+__all__ = ['contains_user_agreement_html']
+
+
+
+# Разные аспекты условий использования. Повторы одного аспекта не увеличивают балл.
+_AGREEMENT_TOPICS = tuple(re.compile(pattern, re.I) for pattern in (
+    r"\b(?:акцепт\w*|принятие условий|соглас\w+ с условиями|you agree|acceptance of)\b",
+    r"\b(?:регистраци\w*|уч[её]тн\w* запис\w*|аккаунт\w*|account registration)\b",
+    r"\b(?:предоставлени\w* доступа|порядок (?:доступа|использования)|правил\w* использования|access to the service)\b",
+    r"\b(?:права и обязанности|пользователь (?:обязан|обязуется|не вправе)|user obligations)\b",
+    r"\b(?:запрещ[её]нн\w+ действия|пользователю запрещается|you may not|prohibited use)\b",
+    r"\b(?:ограничение ответственности|нес[её]т ответственности|limitation of liability)\b",
+    r"\b(?:урегулирование споров|разрешение споров|применимое право|governing law|dispute resolution)\b",
+    r"\b(?:расторжени\w* соглашения|прекращение действия|блокировк\w* аккаунта|terminate (?:your|the) account)\b",
+    r"\b(?:изменени\w* (?:соглашения|условий)|новая редакция|amend (?:these|the) terms)\b",
+    r"\b(?:интеллектуальн\w+ собственност\w*|лицензи\w+ на|intellectual property)\b",
+))
+_URL_WORDS = re.compile(
+    r"(?<![^\W\d_])(?:terms|agreement|rules|eula|tos|offer|oferta|"
+    r"оферт[аы]|соглашени[ея]|условия|правила|privacy|person)(?![^\W\d_])", re.I
+)
+_AGREEMENT_SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
+
+
+def _agreement_score(
+        content: str, url: str, *, named: bool, offer: bool, introduction: bool
+) -> int:
+    clauses = {
+        " ".join(clause.casefold().split())
+        for clause in _AGREEMENT_SENTENCE.split(content)
+        if len(clause) >= 30
+    }
+    relevant = {clause for clause in clauses if any(topic.search(clause) for topic in _AGREEMENT_TOPICS)}
+    topics = sum(bool(topic.search(content)) for topic in _AGREEMENT_TOPICS)
+
+    parts = urlsplit(url)
+    url_words = {word.group().casefold() for word in _URL_WORDS.finditer(unquote(parts.path + " " + parts.fragment))}
+    url_score = 3 if url_words - {"privacy", "person"} else 1 if url_words else 0
+    identity_score = (10 if named else 5 if offer else 0) + (4 if introduction else 0)
+    return 1 + identity_score + 2 * topics + min(len(relevant), 8) + url_score
+
+
+def contains_user_agreement_html(html: str, url: str = "") -> tuple[bool, int]:
     """Определить, есть ли в HTML текст условий использования сайта или сервиса.
 
     Ищет заголовок или вводный абзац соглашения и проверяет наличие самих
@@ -13,9 +57,10 @@ def contains_user_agreement_html(html: str) -> bool:
     соглашения внутри другой страницы и оферту, регулирующую использование
     сервиса. Ссылки, упоминания и политики конфиденциальности сами по себе
     не считаются соглашением. Функция не загружает внешнее содержимое.
+    Возвращает пару (наличие соглашения, баллы подробности).
     """
     if not html.strip():
-        return False
+        return False, 0
 
     agreement = (
         r"пользовательское соглашение|лицензионное соглашение конечного пользователя|"
@@ -43,11 +88,17 @@ def contains_user_agreement_html(html: str) -> bool:
         r"\b(?:доступ к (?:сайту|сервису|платформе|функционалу)|"
         r"регистраци\w+ (?:и |уч[её]тн\w* )?(?:аккаунт\w*|запис\w*)|"
         r"использование (?:сайта|сервиса|платформы) не требует|"
+        r"использовани\w*\s+личн\w*\s+кабинет\w*|"
+        # Обязанность пользоваться сервисом также задаёт условия его использования.
+        r"пользователь\s+(?:обязан|обязуется)\s+использовать\s+(?:сайт|сервис|платформу)\b|"
         r"access(?:ing)? (?:to )?(?:this|the|our) (?:site|website|service|platform)|"
         r"creat(?:e|ing) an account|account registration)\b",
         # Правила поведения, обязанности и ограничения для пользователя.
         r"\b(?:пользователь (?:обязан|обязуется|не вправе|вправе)|"
         r"пользователю запрещается|вы обязаны|права и обязанности (?:пользователя|сторон)|"
+        # Условная обязанность может быть адресована заказчику и продолжена местоимением.
+        r"если\s+(?:пользователь|клиент|заказчик)\s+не\s+согласен\s+с\s+условиями,\s+"
+        r"(?:он\s+)?(?:должен|обязан)\s+прекратить\s+использование\s+(?:сайта|сервиса|платформы)|"
         r"you (?:must|may not|agree not to|are responsible for)|"
         r"prohibited (?:activities|conduct|use)|user obligations)\b",
         # Ответственность, споры и прекращение обслуживания.
@@ -62,10 +113,10 @@ def contains_user_agreement_html(html: str) -> bool:
             html.encode("utf-8", errors = "replace"), parser = parser
         )
     except etree.ParserError:
-        return False
+        return False, 0
     body = document.find("body")
     if body is None:
-        return False
+        return False, 0
 
     # Исключаем меню и ссылки из поиска заголовка. Текст открываемых
     # разделов и диалогов учитывается, если он присутствует в HTML.
@@ -99,21 +150,26 @@ def contains_user_agreement_html(html: str) -> bool:
         # Заголовок может находиться в обычном div или p.
         if introduction.match(candidate):
             has_introduction = True
-            break
+            continue
         if len(candidate) <= 120:
             has_agreement = has_agreement or bool(agreement_heading.match(candidate))
             has_offer = has_offer or bool(offer_heading.match(candidate))
 
     if not (has_agreement or has_introduction or has_offer):
-        return False
+        return False, 0
 
     content = " ".join(text.split())
     acceptance, service_access, user_conduct, liability = (
         bool(re.search(pattern, content, re.I)) for pattern in clause_patterns
     )
     if has_agreement or has_introduction:
-        return sum((has_introduction, acceptance, service_access, user_conduct, liability)) >= 2
+        found = sum((has_introduction, acceptance, service_access, user_conduct, liability)) >= 2
+    else:
+        # Оферта должна устанавливать правила пользования платформой.
+        found = service_access and user_conduct
 
-    # Оферта может одновременно устанавливать правила пользования
-    # платформой. Описания продажи или оплаты для этого недостаточно.
-    return service_access and user_conduct
+    if not found:
+        return False, 0
+    return True, _agreement_score(
+        text, url, named=has_agreement, offer=has_offer, introduction=has_introduction,
+    )

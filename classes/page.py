@@ -2,22 +2,24 @@ from __future__ import annotations
 
 import json
 from functools import cached_property
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit
+from collections import deque
 
 from bs4 import BeautifulSoup
+from bs4.element import Tag
 
 from classes.download_response import DownloadResponse
-from classes.page_response import PageResponse
 from classes.link import Link
-from utils.find_requisites_html import find_requisites_html
-from utils.get_page import get
+from classes.page_response import PageResponse
+from const import *
+from utils.contains_company_name_html import contains_company_name_html
 from utils.contains_payment_rules_html import contains_payment_rules_html
 from utils.contains_user_agreement_html import contains_user_agreement_html
-from utils.find_ogrn_html import find_ogrn_html
 from utils.find_inn_html import find_inn_html
-from utils.contains_company_name_html import contains_company_name_html
+from utils.find_ogrn_html import find_ogrn_html
+from utils.find_requisites_html import find_requisites_html
+from utils.get_page import get
 
 if TYPE_CHECKING:
     from classes.host import Host
@@ -33,7 +35,8 @@ class Page(Link):
         if self.is_external:
             return 'Failure'
 
-        response: PageResponse | DownloadResponse | None = await get(self.url, self.host.hostname)
+        response: PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+            = await get(self.url, self.host.hostname)
 
         if not isinstance(response, (PageResponse, DownloadResponse)):
             return 'Failure'
@@ -66,46 +69,66 @@ class Page(Link):
             return None
 
     @property
-    def links_in_page(self) -> list[str]:
+    def links_in_page_unidirectional(self) -> list[str]:
         result: list[str] = []
 
-        try:
-            response = self.response
-            if (
-                    response is None
-                    or response.status_code != 200
-                    or not self.host.owns_url(response.final_url)
-            ):
-                return []
+        response = self.response
+        if response is None or not response.ok or not self.host.owns_url(response.final_url):
+            return []
 
-            soup = BeautifulSoup(response.html, "lxml")
+        soup = BeautifulSoup(response.html, "lxml")
 
-            for tag in soup.select("a[href], div[href], div[data-download-url]"):
-                value = (
-                    tag.get("href") if tag.has_attr("href")
-                    else tag.get("data-download-url") if tag.has_attr("data-download-url")
-                    else None
-                )
+        for tag in soup.select("a[href], div[href], div[data-download-url]"):
+            value = tag.get("href") if tag.has_attr("href") \
+                else tag.get("data-download-url") if tag.has_attr("data-download-url") \
+                else None
 
-                if (
-                        not isinstance(value, str)
-                        or not (value := value.strip())
-                ):
-                    continue
+            if not isinstance(value, str) or not (value := value.strip()):
+                continue
 
-                url = urljoin(response.base_url, value)
+            url = urljoin(response.base_url, value)
 
-                if urlsplit(url).scheme in {"http", "https"}:
-                    result.append(url)
+            if urlsplit(url).scheme in {"http", "https"}:
+                result.append(url)
 
-        except Exception as e:
-            print(f'Ошибка экземпляра Page: {e}')
+        return result
+
+    @property
+    def links_in_page_bidirectional(self) -> list[str]:
+        result: list[str] = []
+
+        response = self.response
+        if response is None or not response.ok or not self.host.owns_url(response.final_url):
+            return []
+
+        soup = BeautifulSoup(response.html, "lxml")
+        tags: deque[Tag] = deque(soup.select("a[href], div[href], div[data-download-url]"))
+        popleft = True
+
+        while tags:
+            if popleft:
+                tag = tags.popleft()
+            else:
+                tag = tags.pop()
+
+            value = tag.get("href") if tag.has_attr("href") \
+                else tag.get("data-download-url") if tag.has_attr("data-download-url") \
+                else None
+
+            if not isinstance(value, str) or not (value := value.strip()):
+                continue
+
+            url = urljoin(response.base_url, value)
+
+            if urlsplit(url).scheme in {"http", "https"}:
+                result.append(url)
+                popleft = not popleft
 
         return result
 
     @property
     def is_ok(self) -> bool:
-        return self.response is not None and self.response.status_code == 200
+        return self.response is not None and self.response.ok
 
     @cached_property
     def requisites_found(self) -> set[str]:
@@ -136,11 +159,11 @@ class Page(Link):
             return False
 
     @property
-    def contains_payment_rules(self) -> bool:
+    def contains_payment_rules(self) -> tuple[bool, int]:
         try:
-            return contains_payment_rules_html(self.response.html)
+            return contains_payment_rules_html(self.response.html, self.url)
         except:
-            return False
+            return False, 0
 
     @property
     def contains_copyright(self) -> bool:
@@ -150,11 +173,11 @@ class Page(Link):
             return False
 
     @property
-    def contains_user_agreement(self) -> bool:
+    def contains_user_agreement(self) -> tuple[bool, int]:
         try:
-            return contains_user_agreement_html(self.response.html)
+            return contains_user_agreement_html(self.response.html, self.url)
         except:
-            return False
+            return False, 0
 
     @property
     def is_successful(self) -> bool:
@@ -185,5 +208,5 @@ class Page(Link):
             return 'Success'
 
         except Exception as e:
-            print(f'Ошибка Download().save: {e}')
+            print(f'Ошибка Page().save: {e}')
             return 'Failure'

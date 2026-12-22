@@ -93,15 +93,15 @@ class Download(Link):
             return set()
 
     @property
-    def contains_payment_rules(self) -> bool:
+    def contains_payment_rules(self) -> tuple[bool, int]:
         try:
-            return contains_payment_rules_text(self.response.text)
+            return contains_payment_rules_text(self.response.text, self.url)
         except:
-            return False
+            return False, 0
 
     @property
-    def contains_user_agreement(self) -> bool:
+    def contains_user_agreement(self) -> tuple[bool, int]:
         try:
-            return contains_user_agreement_text(self.response.text)
+            return contains_user_agreement_text(self.response.text, self.url)
         except:
-            return False
+            return False, 0

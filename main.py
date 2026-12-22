@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
-from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from classes.const import Const
+import var
 from classes.host import Host
+from const import *
 
 
 def print_host(host: Host) -> None:
@@ -34,20 +33,18 @@ def print_host(host: Host) -> None:
 
 
 async def main() -> None:
-    Const.BASE_DIR = Path.cwd()
-    Const.USER_PROFILES_DIR = Path(Const.BASE_DIR, 'user-profile')
-
-    hosts: list[Host] = list(Host.import_csv_bulk("websites_ip.csv", encoding = "cp1251"))
+    hosts: list[Host] = \
+        Host.import_csv_bulk(Path(BASE_DIR, 'websites_ip.csv').resolve(), encoding = "cp1251")
 
     async with async_playwright() as playwright:
-        Const.PLAYWRIGHT = playwright
+        var.PLAYWRIGHT = playwright
 
         try:
             await asyncio.gather(
                 *(
                     task
                     for host in hosts
-                    for task in (host.resolve_dns(), host.load_links(max_pages = 200))
+                    for task in (host.resolve_dns(), host.load_links(max_pages = 100))
                 )
             )
 
@@ -60,9 +57,9 @@ async def main() -> None:
             print(f'Ошибка выполнения программы: {e}')
 
         finally:
-            Const.PLAYWRIGHT = None
+            var.PLAYWRIGHT = None
 
 
 if __name__ == "__main__":
-    argparse.ArgumentParser(description = "Сверка реквизитов из websites_ip.csv").parse_args()
+    argparse.ArgumentParser(description = "Сканирование сайтов из websites_ip.csv").parse_args()
     asyncio.run(main())

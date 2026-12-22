@@ -1,15 +1,15 @@
 import csv
 from collections import deque
-from collections.abc import Iterator
+from datetime import datetime
 from io import StringIO
 from pathlib import Path
-from typing import Literal, Self
-from urllib.parse import urlsplit
+from typing import Literal
+from urllib.parse import unquote, urlsplit
+
 from openpyxl import Workbook
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
-from datetime import datetime
 
 from classes.check_company_name_response import CheckCompanyNameResponse
 from classes.check_requisite_response import CheckRequisiteResponse
@@ -21,6 +21,7 @@ from classes.download import Download
 from classes.download_response import DownloadResponse
 from classes.link import Link
 from classes.page import Page
+from const import *
 
 __all__ = ['Host']
 
@@ -53,51 +54,60 @@ class Host:
     async def load_links(self, max_pages: int = 50) -> None:
         root: Link = Link(f"https://{self.hostname}/", self)
         queue: deque[Link] = deque([root])
-        discovered_internal: dict[Link, bool] = {}
-        discovered_external: dict[Link, bool] = {}
+
+        discovered: dict[Link, bool] = {}
         counter = 0
 
-        while len(discovered_internal) < max_pages and len(queue):
-            link: Link = queue.popleft()
+        while counter < max_pages and len(queue):
+            link: Link | Page | Download = queue.popleft()
+            response: PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR
+            status: Literal['Success', 'Failure']
 
-            if link.is_external:
-                discovered_external[link] = True
-                continue
-            if discovered_internal.get(link):
+            if link.is_external or discovered.get(link, None) is not None:
+                discovered[link] = True
                 continue
 
-            discovered_internal[link] = True
-            page_or_download, response, result = \
+            link, response, status = \
                 read if (read := link.read())[1] is not None \
                     else await link.get()
 
-            # if read[1] is not None:
-            #     print(f'URL {link.url} | Использован сохранённый ответ')
+            discovered[link] = True
+            counter += isinstance(link, Page | Download)
 
-            if isinstance(page_or_download, Page | Download):
-                counter += 1
-                print(f'{counter}: Хост {self.hostname} | URL {page_or_download.url} | Успешная загрузка')
+            if isinstance(link, Page) and read[1] is None:
+                print(f'{counter}: Хост {self.hostname} | URL {link.url} | Успешная загрузка страницы')
+            elif isinstance(link, Page) and read[1] is not None:
+                print(f'{counter}: Хост {self.hostname} | URL {link.url} | Успешное чтение страницы')
+            elif isinstance(link, Download) and read[1] is None:
+                print(f'{counter}: Хост {self.hostname} | URL {link.url} | Успешное скачивание файла')
+            elif isinstance(link, Download) and read[1] is not None:
+                print(f'{counter}: Хост {self.hostname} | URL {link.url} | Успешное чтение файла')
 
-            if isinstance(page_or_download, Download):
+            if not isinstance(response, PageResponse):
                 continue
 
-            elif isinstance(page_or_download, Page):
-                page: Page = page_or_download
-                candidates: dict[Link, bool] = dict.fromkeys(
-                    (Link(url, self) for url in page.links_in_page), True
-                )
-                queue.extend(candidates)
+            page: Page = link
+            candidates: dict[Link, bool] = dict.fromkeys(
+                (
+                    link
+                    for url in page.links_in_page_bidirectional
+                    if discovered.get(link := Link(url, self), None) is None
+                ),
+                True
+            )
+            queue.extend(candidates)
 
-        links_remaining = dict.fromkeys(queue, None)
-        links_remaining_internal = filter(lambda link: link.is_internal, links_remaining)
-        links_remaining_external = filter(lambda link: link.is_external, links_remaining)
+        links_remaining = dict.fromkeys(queue, True)
+        discovered.update(links_remaining)
 
-        discovered_internal.update(dict.fromkeys(links_remaining_internal, True))
-        discovered_external.update(dict.fromkeys(links_remaining_external, True))
+        self._pages, self._downloads, self._links = [], [], []
 
-        self._downloads = [Download(link.url, self) for link in discovered_internal if link.is_download]
-        self._pages = [Page(link.url, self) for link in discovered_internal if link.is_page]
-        self._links = [*discovered_internal, *discovered_external]
+        for link in discovered:
+            self._links.append(link)
+            if isinstance(link, Page):
+                self._pages.append(link)
+            elif isinstance(link, Download):
+                self._downloads.append(link)
 
     def pages(
             self,
@@ -108,6 +118,8 @@ class Host:
                 return self._pages
             case 'ok':
                 return list(filter(lambda page: page.is_ok, self._pages))
+            case _:
+                return []
 
     def count_pages(
             self,
@@ -118,6 +130,8 @@ class Host:
                 return len(self._pages)
             case 'ok':
                 return sum(page.is_ok for page in self._pages)
+            case _:
+                return 0
 
     def links(
             self,
@@ -129,9 +143,9 @@ class Host:
             case 'external':
                 return [link.url for link in self._links if link.is_external]
             case 'download':
-                return [link.url for link in self._links if link.is_download]
+                return [link.url for link in self._downloads]
             case 'page':
-                return [link.url for link in self._links if link.is_page]
+                return [link.url for link in self._pages]
             case 'all':
                 return [link.url for link in self._links]
             case _:
@@ -152,6 +166,8 @@ class Host:
                 return len(self._pages)
             case 'all':
                 return len(self._links)
+            case _:
+                return 0
 
     async def resolve_dns(self) -> None:
         print(f'Определение IPv4 хоста {self.hostname}')
@@ -245,19 +261,36 @@ class Host:
 
     @property
     def contains_payment_rules(self) -> ContainsPaymentRulesResponse:
-        evidences: list[str] | str = []
+        best_url = ''
+        best_score = 0
 
         for resource in (*self.pages(), *self.downloads):
             try:
-                if resource.contains_payment_rules:
-                    evidences.append(resource.url)
+                found, score = resource.contains_payment_rules
+                if found and score > best_score:
+                    best_url = resource.url
+                    best_score = score
             except:
                 pass
 
-        if evidences := ', '.join(evidences):
-            return ContainsPaymentRulesResponse('Содержит', evidences)
-        else:
-            return ContainsPaymentRulesResponse('Не содержит', '')
+        return ContainsPaymentRulesResponse('Содержит', best_url) if best_url else \
+            ContainsPaymentRulesResponse('Не содержит', best_url)
+
+    @property
+    def contains_user_agreement(self) -> ContainsUserAgreementResponse:
+        best_url = ''
+        best_score = 0
+
+        for resource in (*self.pages(), *self.downloads):
+            try:
+                found, score = resource.contains_user_agreement
+                if found and score > best_score:
+                    best_url, best_score = resource.url, score
+            except:
+                pass
+
+        return ContainsUserAgreementResponse('Содержит', best_url) if best_url else \
+            ContainsUserAgreementResponse('Не содержит', '')
 
     @property
     def contains_copyright(self) -> ContainsCopyrightResponse:
@@ -270,17 +303,6 @@ class Host:
         else:
             return ContainsCopyrightResponse('Не содержит', '')
 
-    @property
-    def contains_user_agreement(self) -> ContainsUserAgreementResponse:
-        for resource in (*self.pages(), *self.downloads):
-            try:
-                if resource.contains_user_agreement:
-                    return ContainsUserAgreementResponse('Содержит', resource.url)
-            except:
-                pass
-        else:
-            return ContainsUserAgreementResponse('Не содержит', '')
-
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Host) and self.hostname == other.hostname
 
@@ -291,7 +313,8 @@ class Host:
         return self.hostname
 
     @classmethod
-    def import_csv_bulk(cls, path: str, encoding: str | None = None) -> Iterator[Self]:
+    def import_csv_bulk(cls, path: str | Path, encoding: str | None = None) -> list['Host']:
+        result: list[Host] = []
         path = Path(path)
 
         try:
@@ -307,12 +330,16 @@ class Host:
 
         for row in reader:
             if row:
-                yield cls(
-                    hostname = row[1].strip(),
-                    company = row[0].strip(),
-                    inn = row[4].strip(),
-                    ogrn = row[5].strip(),
+                result.append(
+                    cls(
+                        hostname = row[1].strip(),
+                        company = row[0].strip(),
+                        inn = row[4].strip(),
+                        ogrn = row[5].strip(),
+                    )
                 )
+
+        return result
 
     @classmethod
     def export_to_excel(cls, path: str | Path = '.') -> Path:
@@ -390,7 +417,7 @@ class Host:
                                              if response is not None and response.ok is False))
             working_count = sum(response is not None and response.ok is True for _, response in page_responses)
             status = ('частично' if working_count and broken_urls else 'рабочие' if working_count
-                      else 'нерабочие' if broken_urls else 'нет данных')
+            else 'нерабочие' if broken_urls else 'нет данных')
             if broken_urls:
                 broken_host_col += 1
                 header = broken_sheet.cell(1, broken_host_col, host.hostname)
@@ -406,12 +433,15 @@ class Host:
                       'есть' if agreement.result == 'Содержит' else 'отсутствует', agreement.evidence,
                       'есть' if payment.result == 'Содержит' else 'отсутствует', payment.evidence.split(', ')[0],
                       host.company, 'есть' if company.result == 'Содержит' else 'отсутствует', company.evidence,
-                      host.inn, ('нет данных' if not host.inn or inn is None or inn.result in ('Нет данных', 'Не удалось проверить')
+                      host.inn, ('нет данных' if not host.inn or inn is None or inn.result in (
+                    'Нет данных', 'Не удалось проверить')
                                  else 'совпадение' if inn.result == 'Совпадает'
-                                 else 'несовпадение' if inn.result == 'Не совпадает' else 'не обнаружено'), inn.evidence if inn else '',
-                      host.ogrn, ('нет данных' if not host.ogrn or ogrn is None or ogrn.result in ('Нет данных', 'Не удалось проверить')
+                else 'несовпадение' if inn.result == 'Не совпадает' else 'не обнаружено'), inn.evidence if inn else '',
+                      host.ogrn, ('нет данных' if not host.ogrn or ogrn is None or ogrn.result in (
+                    'Нет данных', 'Не удалось проверить')
                                   else 'совпадение' if ogrn.result == 'Совпадает'
-                                  else 'несовпадение' if ogrn.result == 'Не совпадает' else 'не обнаружено'), ogrn.evidence if ogrn else '',
+                else 'несовпадение' if ogrn.result == 'Не совпадает' else 'не обнаружено'),
+                      ogrn.evidence if ogrn else '',
                       'отсутствуют', '',
                       host.count_links('all'), host.count_links('internal'), host.count_links('external'),
                       host.count_pages('all'), host.count_links('download')]
