@@ -1,0 +1,48 @@
+{
+  "donatov.net": [
+    "a.good",
+    "a.good-similar-item",
+    "a.hot-item",
+    "a.good-siblings-card",
+    "a.user-block_header-name"
+  ],
+  "creamflowers.com": [
+    "div.uni-module__item",
+    "div.uni-item",
+    "div.owl-item",
+    "div.product-thumb",
+    "a.category-list__item",
+    "a.menu__level-1-a",
+    "a.menu__level-2-a"
+  ],
+  "keysforgamers.com": [
+    "div.catalog-card",
+    "a.catalog-card__img-link"
+  ],
+  "newwave.travel": [
+    "div.t-store__card"
+  ],
+  "steambalance.cc": [
+    "a.e-ZUzG_app",
+    "a._51PQ1G_item[href^=\"/services/\"]",
+    "a._3k-oEW_service[href^=\"/services/\"]",
+    "a.GnP2aq_item"
+  ],
+  "topit.store": [
+    "a[href^=\"/games/\"]"
+  ],
+  "valutix.kz": [
+    "a.pe-payment__tile",
+    "a.op-country-link",
+    "a.theme-blog-link"
+  ],
+  "visualiqa.com": [
+    "a.Collections-module__NjrvSG__card"
+  ],
+  "paytool.ru": [
+    "a.MuiBox-root"
+  ],
+  "playerkov.com": [
+    "div.swiper"
+  ]
+}

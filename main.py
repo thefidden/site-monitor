@@ -6,6 +6,8 @@ from playwright.async_api import async_playwright
 
 import var
 from classes.host import Host
+from utils.url_blacklist import import_blacklist as import_url_blacklist
+from utils.css_selector_blacklist import import_blacklist as import_css_selector_blacklist
 from const import *
 
 
@@ -33,6 +35,9 @@ def print_host(host: Host) -> None:
 
 
 async def main() -> None:
+    import_url_blacklist()
+    import_css_selector_blacklist()
+
     hosts: list[Host] = \
         Host.import_csv_bulk(Path(BASE_DIR, 'websites_ip.csv').resolve(), encoding = "cp1251")
 
@@ -44,7 +49,7 @@ async def main() -> None:
                 *(
                     task
                     for host in hosts
-                    for task in (host.resolve_dns(), host.load_links(max_pages = 100))
+                    for task in (host.resolve_dns(), host.load_links(max_pages = 50))
                 )
             )
 

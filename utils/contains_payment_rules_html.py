@@ -265,4 +265,7 @@ def contains_payment_rules_html(html: str, url: str = '') -> tuple[bool, int]:
             # Вопрос о способах оплаты без ответа не является правилом.
             if not block.endswith("?") and PAYMENT_DETAIL.search(block):
                 found = True
-    return (True, payment_rules_score(blocks) + payment_url_score(url)) if found else (False, 0)
+    if not found:
+        return False, 0
+    score = payment_rules_score(blocks) + payment_url_score(url)
+    return score >= 20, score

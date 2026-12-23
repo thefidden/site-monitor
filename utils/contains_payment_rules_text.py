@@ -136,4 +136,7 @@ def contains_payment_rules_text(text: str, url: str = '') -> tuple[bool, int]:
     text = " ".join(text.split())
 
     found = any(rule.search(text) for rule in COMPILED_RULES)
-    return (True, payment_rules_score([text]) + payment_url_score(url)) if found else (False, 0)
+    if not found:
+        return False, 0
+    score = payment_rules_score([text]) + payment_url_score(url)
+    return score >= 20, score

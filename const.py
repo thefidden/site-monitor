@@ -5,6 +5,9 @@ from pathlib import Path
 BASE_DIR = Path.cwd().resolve()
 USER_PROFILES_DIR = Path(BASE_DIR, 'user-profile').resolve()
 
+URL_BLACKLIST_PATH = Path(BASE_DIR, 'url-blacklist.txt').resolve()
+CSS_SELECTOR_BLACKLIST_PATH = Path(BASE_DIR, 'css-selector-blacklist.json').resolve()
+
 BROWSER_PROXIES = (
     {'server': 'http://127.0.0.1:50650'},  # Russia WARP
     {'server': 'http://127.0.0.1:51150'},  # Finland WARP
@@ -31,14 +34,12 @@ GET_PAGE_SLEEP_MAX_SEC = 5
 DOWNLOAD_ALLOWED_EXTENSIONS = {'.pdf'}
 """Разрешенные расширения файлов для скачивания"""
 
-DOWNLOAD_STARTED = object()
+class DownloadStarted:
+    """Маркер начала скачивания."""
+
+
+DOWNLOAD_STARTED = DownloadStarted()
 """Общий объект для обозначения начала скачивания файла"""
-
-PAGE_TIMEOUT = object()
-"""Общий объект для обозначения таймаута страницы"""
-
-PAGE_ERROR = object()
-"""Общий объект для обозначения ошибки страницы"""
 
 REDIRECT_EXTERNAL = object()
 """Общий объект для обозначения перенаправления на внешний источник"""

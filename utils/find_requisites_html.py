@@ -7,6 +7,17 @@ from unicodedata import normalize
 __all__ = ["find_requisites_html"]
 
 
+def expand_requisite(candidate: str) -> set[str]:
+    """Keep the original and add identifier-like parts as candidates."""
+    result = {candidate}
+    parts = re.split(r"[/,;|\\-]", candidate)
+    if len(parts) > 1 and all(
+            len(part) >= 3 and part.isalnum() and any(char.isascii() and char.isdigit() for char in part) for part in
+            parts):
+        result.update(parts)
+    return result
+
+
 def find_requisites_html(html: str) -> set[str]:
     """Вернуть множество кандидатов реквизитов из текста HTML-страницы.
 
@@ -75,7 +86,7 @@ def find_requisites_html(html: str) -> set[str]:
     )
     value = (
         r"(?:[0-9]{1,3}(?:[ \t\u00a0\u202f]+[0-9]{3})+|[A-Za-zА-Яа-яЁё0-9]+)"
-        r"(?:[ \t\u00a0\u202f]*[-/][ \t\u00a0\u202f]*[A-Za-zА-Яа-яЁё0-9]+)*"
+        r"(?:[ \t\u00a0\u202f]*[-/\\][ \t\u00a0\u202f]*[A-Za-zА-Яа-яЁё0-9]+|[ \t\u00a0\u202f]*[,;|][ \t\u00a0\u202f]*[0-9]{3,})*"
     )
     pattern = re.compile(
         rf"(?<!\w)(?P<label>{label})(?![^\W\d])"
@@ -94,8 +105,5 @@ def find_requisites_html(html: str) -> set[str]:
         # номером раздела или текстом договора, а не идентификатором.
         if sum(char in "0123456789" for char in candidate) < 3:
             continue
-        if match["combined"] and re.fullmatch(r"[0-9]+(?:/[0-9]+)+", candidate):
-            found.update(part for part in candidate.split("/") if len(part) >= 3)
-        else:
-            found.add(candidate)
+        found.update(expand_requisite(candidate))
     return found

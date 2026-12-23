@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
 from lxml import etree
 from lxml import html as lxml_html
@@ -55,8 +55,9 @@ def contains_user_agreement_html(html: str, url: str = "") -> tuple[bool, int]:
     Ищет заголовок или вводный абзац соглашения и проверяет наличие самих
     условий. Распознаёт русские и английские формулировки, в том числе раздел
     соглашения внутри другой страницы и оферту, регулирующую использование
-    сервиса. Ссылки, упоминания и политики конфиденциальности сами по себе
-    не считаются соглашением. Функция не загружает внешнее содержимое.
+    сервиса. Для URL с фрагментом также учитывает одноимённую ссылку на
+    соглашение на этой странице, даже если его текст не загружен.
+    Функция не загружает внешнее содержимое.
     Возвращает пару (наличие соглашения, баллы подробности).
     """
     if not html.strip():
@@ -120,6 +121,14 @@ def contains_user_agreement_html(html: str, url: str = "") -> tuple[bool, int]:
 
     # Исключаем меню и ссылки из поиска заголовка. Текст открываемых
     # разделов и диалогов учитывается, если он присутствует в HTML.
+    page_url, fragment = urldefrag(url)
+    has_fragment_link = bool(fragment) and any(
+        urldefrag(urljoin(url, node.get("href")))[0] == page_url
+        and urldefrag(urljoin(url, node.get("href")))[1] == fragment
+        and agreement_heading.fullmatch(" ".join(node.text_content().split()))
+        for node in body.xpath(".//a[@href]")
+    )
+
     for node in body.xpath(
             ".//script | .//style | .//template | .//noscript | .//svg |"
             " .//nav | .//*[@role='navigation'] | .//button"
@@ -156,6 +165,8 @@ def contains_user_agreement_html(html: str, url: str = "") -> tuple[bool, int]:
             has_offer = has_offer or bool(offer_heading.match(candidate))
 
     if not (has_agreement or has_introduction or has_offer):
+        if has_fragment_link:
+            return True, 1
         return False, 0
 
     content = " ".join(text.split())

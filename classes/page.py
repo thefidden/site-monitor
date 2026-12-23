@@ -1,23 +1,22 @@
 from __future__ import annotations
 
 import json
+from collections import deque
 from functools import cached_property
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urljoin, urlsplit
-from collections import deque
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
 from classes.download_response import DownloadResponse
+from classes.invalid_response import InvalidResponse
 from classes.link import Link
 from classes.page_response import PageResponse
 from const import *
 from utils.contains_company_name_html import contains_company_name_html
 from utils.contains_payment_rules_html import contains_payment_rules_html
 from utils.contains_user_agreement_html import contains_user_agreement_html
-from utils.find_inn_html import find_inn_html
-from utils.find_ogrn_html import find_ogrn_html
 from utils.find_requisites_html import find_requisites_html
 from utils.get_page import get
 
@@ -35,10 +34,10 @@ class Page(Link):
         if self.is_external:
             return 'Failure'
 
-        response: PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+        response: PageResponse | DownloadResponse | InvalidResponse \
             = await get(self.url, self.host.hostname)
 
-        if not isinstance(response, (PageResponse, DownloadResponse)):
+        if not isinstance(response, PageResponse):
             return 'Failure'
 
         self.save(response)
@@ -78,6 +77,10 @@ class Page(Link):
 
         soup = BeautifulSoup(response.html, "lxml")
 
+        for selector in self.host.css_selector_blacklist:
+            for item in soup.select(selector):
+                item.decompose()
+
         for tag in soup.select("a[href], div[href], div[data-download-url]"):
             value = tag.get("href") if tag.has_attr("href") \
                 else tag.get("data-download-url") if tag.has_attr("data-download-url") \
@@ -102,14 +105,16 @@ class Page(Link):
             return []
 
         soup = BeautifulSoup(response.html, "lxml")
+
+        for selector in self.host.css_selector_blacklist:
+            for item in soup.select(selector):
+                item.decompose()
+
         tags: deque[Tag] = deque(soup.select("a[href], div[href], div[data-download-url]"))
         popleft = True
 
         while tags:
-            if popleft:
-                tag = tags.popleft()
-            else:
-                tag = tags.pop()
+            tag = tags.popleft() if popleft else tags.pop()
 
             value = tag.get("href") if tag.has_attr("href") \
                 else tag.get("data-download-url") if tag.has_attr("data-download-url") \
@@ -134,20 +139,6 @@ class Page(Link):
     def requisites_found(self) -> set[str]:
         try:
             return find_requisites_html(self.response.html)
-        except:
-            return set()
-
-    @property
-    def inn_found(self) -> set[str]:
-        try:
-            return find_inn_html(self.response.html)
-        except:
-            return set()
-
-    @property
-    def ogrn_found(self) -> set[str]:
-        try:
-            return find_ogrn_html(self.response.html)
         except:
             return set()
 

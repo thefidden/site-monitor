@@ -9,6 +9,7 @@ from playwright.async_api._generated import Page
 
 import var
 from classes.download_response import DownloadResponse
+from classes.invalid_response import InvalidResponse
 from classes.page_response import PageResponse
 from utils.utils import process_document_download
 from const import *
@@ -22,8 +23,9 @@ _HOST_PROXY_INDEXES: dict[str, int] = {}
 _HOST_BROWSER_CONTEXTS: dict[str, BrowserContext] = {}
 _HOST_LOCKS: dict[str, asyncio.Lock] = {}
 
-_needs_new_context = lambda response: response in {PAGE_TIMEOUT, PAGE_ERROR} or \
-                                      isinstance(response, PageResponse) and not response.ok
+_needs_new_context = lambda response: \
+    isinstance(response, InvalidResponse) or \
+    isinstance(response, PageResponse) and not response.ok
 
 
 def _with_attempts(func: callable):
@@ -31,7 +33,7 @@ def _with_attempts(func: callable):
 
     @wraps(func)
     async def wrapper(url: str, host: str) -> \
-            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR:
+            PageResponse | DownloadResponse | InvalidResponse:
 
         attempts, attempt = GET_PAGE_ATTEMPTS, -1
 
@@ -39,7 +41,7 @@ def _with_attempts(func: callable):
             print(f'URL {url} | Попытка {attempt + 1}')
 
             response: \
-                PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+                PageResponse | DownloadResponse | InvalidResponse \
                 = await func(url, host)
 
             if isinstance(response, DownloadResponse) or \
@@ -60,7 +62,7 @@ def _with_browser_context(func: callable):
 
     @wraps(func)
     async def wrapper(url: str, host: str) -> \
-            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR:
+            PageResponse | DownloadResponse | InvalidResponse:
 
         async def new_context(new_proxy: bool = True):
             if _HOST_BROWSER_CONTEXTS.get(host, None) is not None:
@@ -116,7 +118,7 @@ def _with_browser_context(func: callable):
                         await new_context(new_proxy = False)
 
                     response: \
-                        PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+                        PageResponse | DownloadResponse | InvalidResponse \
                         = await func(url, host)
 
                     if _needs_new_context(response):
@@ -136,7 +138,7 @@ def _with_host_tab_limit(func):
 
     @wraps(func)
     async def wrapper(url: str, host: str) -> \
-            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR:
+            PageResponse | DownloadResponse | InvalidResponse:
         host_key = host.rstrip(".").encode("idna").decode("ascii").lower()
 
         async with _HOST_TO_BROWSER_TAB_NUMBER_LIMIT.setdefault(host_key, asyncio.Semaphore(1)):
@@ -150,12 +152,12 @@ def _with_host_frequency_limit(func):
 
     @wraps(func)
     async def wrapper(url: str, host: str) -> \
-            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR:
+            PageResponse | DownloadResponse | InvalidResponse:
         host_key = host.rstrip(".").encode("idna").decode("ascii").lower()
 
         async with _HOST_TO_FREQUENCY_LIMIT.setdefault(host_key, asyncio.Semaphore(1)):
             response: \
-                PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+                PageResponse | DownloadResponse | InvalidResponse \
                 = await func(url, host)
 
             if not _needs_new_context(response):
@@ -174,7 +176,7 @@ def _with_browser_tab_limit(func: callable):
 
     @wraps(func)
     async def wrapper(url: str, host: str) -> \
-            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR:
+            PageResponse | DownloadResponse | InvalidResponse:
         async with BROWSER_TAB_NUMBER_LIMIT:
             return await func(url, host)
 
@@ -186,7 +188,7 @@ def _with_browser_tab(func: callable):
 
     @wraps(func)
     async def wrapper(url: str, host: str) -> \
-            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR:
+            PageResponse | DownloadResponse | InvalidResponse:
 
         def on_download(download: Download) -> None:
             if not download_future.done():
@@ -198,13 +200,16 @@ def _with_browser_tab(func: callable):
 
         try:
             response: \
-                PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+                PageResponse | DownloadResponse | DownloadStarted | InvalidResponse \
                 = await func(tab, url, host)
 
             if response is not DOWNLOAD_STARTED:
                 return response
 
-            download: Download = await asyncio.wait_for(download_future, timeout = 15)
+            try:
+                download: Download = await asyncio.wait_for(download_future, timeout = 15)
+            except asyncio.TimeoutError:
+                return InvalidResponse(timeout = True)
             suggested_filename = download.suggested_filename.replace('\\', '/').rsplit('/', 1)[-1]
             extension = PurePosixPath(suggested_filename).suffix.lower()
 
@@ -236,7 +241,7 @@ def _with_browser_tab(func: callable):
 @_with_browser_tab_limit
 @_with_browser_tab
 async def get(tab: Page, url: str, host: str) -> \
-        PageResponse | DownloadResponse | DOWNLOAD_STARTED | PAGE_TIMEOUT:
+        PageResponse | DownloadResponse | DownloadStarted | InvalidResponse:
     async def abort_route(route: Route) -> None:
         await route.abort()
 
@@ -247,11 +252,14 @@ async def get(tab: Page, url: str, host: str) -> \
         print(f'URL {url} | HTTP-статус: {response.status}')
 
         if response.ok:
-            await tab.wait_for_selector(
-                'a[href], div[href], div[data-download-url]',
-                state = 'attached',
-                timeout = 15000,
-            )
+            try:
+                await tab.wait_for_selector(
+                    'a[href], div[href], div[data-download-url]',
+                    state = 'attached',
+                    timeout = 15000,
+                )
+            except:
+                pass
 
         return PageResponse(
             status_code = response.status,
@@ -263,15 +271,19 @@ async def get(tab: Page, url: str, host: str) -> \
         )
 
     except PlaywrightTimeoutError:
-        print(f'URL {url} | Таймаут ответа')
-        return PAGE_TIMEOUT
+        print(f'URL {url} | Таймаут')
+        return InvalidResponse(timeout = True)
 
     except PlaywrightError as e:
         if 'Download is starting' in str(e):
             return DOWNLOAD_STARTED
         print(f'URL {url} | {e}')
-        return PAGE_ERROR
+        return InvalidResponse(error = True)
 
     except Exception as e:
         print(f'URL {url} | {e}')
-        return PAGE_ERROR
+        return InvalidResponse(error = True)
+
+
+# The download marker is consumed by _with_browser_tab before get returns.
+get.__annotations__ = {'url': str, 'host': str, 'return': PageResponse | DownloadResponse | InvalidResponse}

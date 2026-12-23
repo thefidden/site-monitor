@@ -2,9 +2,8 @@ import csv
 from collections import deque
 from datetime import datetime
 from io import StringIO
-from pathlib import Path
 from typing import Literal
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 
 from openpyxl import Workbook
 from openpyxl.formatting.rule import FormulaRule
@@ -19,6 +18,7 @@ from classes.contains_user_agreement_response import ContainsUserAgreementRespon
 from classes.dns_resolver import resolve_dns
 from classes.download import Download
 from classes.download_response import DownloadResponse
+from classes.invalid_response import InvalidResponse
 from classes.link import Link
 from classes.page import Page
 from const import *
@@ -26,6 +26,7 @@ from const import *
 __all__ = ['Host']
 
 from classes.page_response import PageResponse
+from utils.css_selector_blacklist import get_host_blacklist
 
 
 class Host:
@@ -60,10 +61,18 @@ class Host:
 
         while counter < max_pages and len(queue):
             link: Link | Page | Download = queue.popleft()
-            response: PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR
+            response: PageResponse | DownloadResponse | InvalidResponse
             status: Literal['Success', 'Failure']
 
-            if link.is_external or discovered.get(link, None) is not None:
+            if discovered.get(link, None) is not None:
+                continue
+
+            if link.is_external:
+                print(f'URL {link.url} | Пропуск внешней ссылки')
+                discovered[link] = True
+                continue
+            elif link.is_blacklisted:
+                print(f'URL {link.url} | Пропуск ссылки из черного списка')
                 discovered[link] = True
                 continue
 
@@ -302,6 +311,10 @@ class Host:
                 pass
         else:
             return ContainsCopyrightResponse('Не содержит', '')
+
+    @property
+    def css_selector_blacklist(self) -> list[str]:
+        return get_host_blacklist(self.hostname)
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Host) and self.hostname == other.hostname

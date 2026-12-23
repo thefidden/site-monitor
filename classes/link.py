@@ -8,10 +8,12 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from w3lib.url import canonicalize_url
 
 from classes.download_response import DownloadResponse
+from classes.invalid_response import InvalidResponse
 from classes.page_response import PageResponse
 from const import *
 from utils.get_page import get
 from utils.read_page import read
+from utils.url_blacklist import is_blacklisted
 
 if TYPE_CHECKING:
     from classes.host import Host
@@ -32,20 +34,20 @@ class Link:
 
     async def get(self) -> tuple[
         'Link',
-        PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR,
+        PageResponse | DownloadResponse | InvalidResponse,
         Literal['Success', 'Failure']
     ]:
         from classes.download import Download
         from classes.page import Page
 
         if self.is_external:
-            return self, None, 'Failure'
+            return self, InvalidResponse(external = True), 'Failure'
 
         response: \
-            PageResponse | DownloadResponse | PAGE_TIMEOUT | PAGE_ERROR \
+            PageResponse | DownloadResponse | InvalidResponse \
             = await get(self.url, self.host.hostname)
 
-        if response in {PAGE_TIMEOUT, PAGE_ERROR}:
+        if isinstance(response, InvalidResponse):
             return self, response, 'Failure'
 
         descendant = \
@@ -64,7 +66,7 @@ class Link:
         from classes.page import Page
 
         if self.is_external:
-            return self, None, 'Failure'
+            return self, InvalidResponse(external = True), 'Failure'
 
         response: PageResponse | DownloadResponse | None = read(self.url, self.host.hostname)
 
@@ -98,6 +100,10 @@ class Link:
 
         page_or_download, _, _ = self.read()
         return isinstance(page_or_download, Download)
+
+    @property
+    def is_blacklisted(self) -> bool:
+        return is_blacklisted(self.url)
 
     def _normalize_url(self) -> None:
         if self.url.startswith("/"):
