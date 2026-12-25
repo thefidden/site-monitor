@@ -1,4 +1,6 @@
 from __future__ import annotations
+import logging
+from typing import Optional, Union
 
 import json
 from collections import deque
@@ -9,16 +11,18 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from classes.download_response import DownloadResponse
-from classes.invalid_response import InvalidResponse
-from classes.link import Link
-from classes.page_response import PageResponse
 from const import *
-from utils.contains_company_name_html import contains_company_name_html
-from utils.contains_payment_rules_html import contains_payment_rules_html
-from utils.contains_user_agreement_html import contains_user_agreement_html
-from utils.find_requisites_html import find_requisites_html
+from classes.response.download_response import DownloadResponse
+from classes.response.invalid_response import InvalidResponse
+from classes.link import Link
+from classes.response.page_response import PageResponse
+from utils.contains_company_name import contains_company_name_html
+from utils.contains_payment_rules import contains_payment_rules_html
+from utils.contains_user_agreement import contains_user_agreement_html
+from utils.find_requisites import find_requisites_html
 from utils.get_page import get
+
+logger = logging.getLogger('logger.' + __name__)
 
 if TYPE_CHECKING:
     from classes.host import Host
@@ -34,7 +38,7 @@ class Page(Link):
         if self.is_external:
             return 'Failure'
 
-        response: PageResponse | DownloadResponse | InvalidResponse \
+        response: Union[PageResponse, DownloadResponse, InvalidResponse] \
             = await get(self.url, self.host.hostname)
 
         if not isinstance(response, PageResponse):
@@ -44,7 +48,7 @@ class Page(Link):
         return 'Success'
 
     @property
-    def response(self) -> PageResponse | None:
+    def response(self) -> Optional[PageResponse]:
         try:
             file = Path(self._response_path)
 
@@ -64,7 +68,7 @@ class Page(Link):
             )
 
         except Exception as e:
-            print(f'Ошибка Page().response: {e}')
+            logger.error(f'Ошибка Page().response: {e}')
             return None
 
     @property
@@ -135,7 +139,7 @@ class Page(Link):
     def is_ok(self) -> bool:
         return self.response is not None and self.response.ok
 
-    @cached_property
+    @property
     def requisites_found(self) -> set[str]:
         try:
             return find_requisites_html(self.response.html)
@@ -170,10 +174,6 @@ class Page(Link):
         except:
             return False, 0
 
-    @property
-    def is_successful(self) -> bool:
-        return Path(self._response_path).exists()
-
     def save(self, response: PageResponse) -> Literal['Success', 'Failure']:
         try:
             if not response: raise ValueError('Передан пустой ответ')
@@ -195,9 +195,9 @@ class Page(Link):
                 encoding = 'utf-8'
             )
 
-            print(f'Ответ от страницы {self.url} сохранен в {file.resolve()}')
+            logger.info(f'Ответ от страницы {self.url} сохранен в {file.resolve()}')
             return 'Success'
 
         except Exception as e:
-            print(f'Ошибка Page().save: {e}')
+            logger.error(f'Ошибка Page().save: {e}')
             return 'Failure'

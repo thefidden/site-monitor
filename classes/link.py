@@ -1,15 +1,15 @@
 from __future__ import annotations
 
+from typing import Optional, Union
 from functools import cached_property
 from hashlib import sha256
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urljoin, urlsplit, urlunsplit
-
 from w3lib.url import canonicalize_url
 
-from classes.download_response import DownloadResponse
-from classes.invalid_response import InvalidResponse
-from classes.page_response import PageResponse
+from classes.response.download_response import DownloadResponse
+from classes.response.invalid_response import InvalidResponse
+from classes.response.page_response import PageResponse
 from const import *
 from utils.get_page import get
 from utils.read_page import read
@@ -34,17 +34,17 @@ class Link:
 
     async def get(self) -> tuple[
         'Link',
-        PageResponse | DownloadResponse | InvalidResponse,
+        Union[PageResponse, DownloadResponse, InvalidResponse],
         Literal['Success', 'Failure']
     ]:
         from classes.download import Download
         from classes.page import Page
 
         if self.is_external:
-            return self, InvalidResponse(external = True), 'Failure'
+            return self, InvalidResponse(reason = 'external'), 'Failure'
 
         response: \
-            PageResponse | DownloadResponse | InvalidResponse \
+            Union[PageResponse, DownloadResponse, InvalidResponse] \
             = await get(self.url, self.host.hostname)
 
         if isinstance(response, InvalidResponse):
@@ -59,19 +59,21 @@ class Link:
 
     def read(self) -> tuple[
         'Link',
-        PageResponse | DownloadResponse | None,
+        Optional[Union[PageResponse, DownloadResponse, InvalidResponse]],
         Literal['Success', 'Failure']
     ]:
         from classes.download import Download
         from classes.page import Page
 
         if self.is_external:
-            return self, InvalidResponse(external = True), 'Failure'
+            return self, InvalidResponse(reason = 'external'), 'Failure'
 
-        response: PageResponse | DownloadResponse | None = read(self.url, self.host.hostname)
+        response: \
+            Optional[Union[PageResponse, DownloadResponse, InvalidResponse]] \
+            = read(self.url, self.host.hostname)
 
-        if response is None:
-            return self, None, 'Failure'
+        if response is None or isinstance(response, InvalidResponse):
+            return self, response, 'Failure'
 
         descendant = \
             Page(self.url, self.host) if isinstance(response, PageResponse) \

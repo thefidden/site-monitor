@@ -1,7 +1,7 @@
 from typing import NamedTuple, Literal
 
 
-class CheckCompanyNameResponse(NamedTuple):
+class ContainsCompanyNameResponse(NamedTuple):
     input_value: str
     result: Literal['Содержит', 'Не содержит']
     evidence: str

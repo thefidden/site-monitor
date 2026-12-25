@@ -1,17 +1,21 @@
 from __future__ import annotations
+import logging
+from typing import Optional
 
 import json
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from classes.download_response import DownloadResponse
+from classes.response.download_response import DownloadResponse
 from classes.link import Link
-from utils.contains_payment_rules_text import contains_payment_rules_text
-from utils.contains_user_agreement_text import contains_user_agreement_text
-from utils.find_ogrn_text import find_ogrn_text
-from utils.find_inn_text import find_inn_text
-from utils.find_requisites_text import find_requisites_text
+from utils.contains_payment_rules import contains_payment_rules_text
+from utils.contains_user_agreement import contains_user_agreement_text
+
+
+from utils.find_requisites import find_requisites_text
+
+logger = logging.getLogger('logger.' + __name__)
 
 if TYPE_CHECKING:
     from classes.host import Host
@@ -39,15 +43,15 @@ class Download(Link):
                 encoding = 'utf-8'
             )
 
-            print(f'Ответ от документа {self.url} сохранен в {file.resolve()}')
+            logger.info(f'Ответ от документа {self.url} сохранен в {file.resolve()}')
             return 'Success'
 
         except Exception as e:
-            print(f'Ошибка Download().save: {e}')
+            logger.error(f'Ошибка Download().save: {e}')
             return 'Failure'
 
     @property
-    def response(self) -> DownloadResponse | None:
+    def response(self) -> Optional[DownloadResponse]:
         try:
             file = Path(self._response_path)
 
@@ -64,7 +68,7 @@ class Download(Link):
             )
 
         except Exception as e:
-            print(f'Ошибка Download().response: {e}')
+            logger.error(f'Ошибка Download().response: {e}')
             return None
 
     @property
@@ -75,20 +79,6 @@ class Download(Link):
     def requisites_found(self) -> set[str]:
         try:
             return find_requisites_text(self.response.text)
-        except:
-            return set()
-
-    @property
-    def inn_found(self) -> set[str]:
-        try:
-            return find_inn_text(self.response.text)
-        except:
-            return set()
-
-    @property
-    def ogrn_found(self) -> set[str]:
-        try:
-            return find_ogrn_text(self.response.text)
         except:
             return set()
 

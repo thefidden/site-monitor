@@ -1,7 +1,7 @@
 from typing import NamedTuple, Literal
 
 
-class CheckRequisiteResponse(NamedTuple):
+class FindRequisiteResponse(NamedTuple):
     input_value: str
     found_value: str
     evidence: str

@@ -1,129 +1,129 @@
 {
-  "": [
-    "(?!)"
-  ],
-  "aiventrue.com": [
-    "aiventrue\\.com/dashboard",
-    "aiventrue\\.com/login"
-  ],
-  "creamflowers.com": [
-    "creamflowers.com/alstromeriya-",
-    "creamflowers.com/buket-iz-",
-    "creamflowers.com/eustoma-",
-    "creamflowers.com/gerbera-",
-    "creamflowers.com/index.php?route=product/",
-    "creamflowers.com/khrizantema-",
-    "creamflowers.com/khrizantema/",
-    "creamflowers.com/korzina-",
-    "creamflowers.com/roza-",
-    "creamflowers.com/roza/",
-    "creamflowers.com/upakovka-dlya-tsvetov-i-podarkov/"
-  ],
-  "donatov.net": [
-    "donatov.net/ace-racer",
-    "donatov.net/arena-breakout-bonds",
-    "donatov.net/arena-breakout-infinite",
-    "donatov.net/arknights-endfield",
-    "donatov.net/asphalt9-login",
-    "donatov.net/blood-strike-donate",
-    "donatov.net/brawl-stars-gems",
-    "donatov.net/clash-of-clans-russia",
-    "donatov.net/clash-royale-russia",
-    "donatov.net/cookie-run-crumble",
-    "donatov.net/cookie-run-kingdom",
-    "donatov.net/cookie-run-rower-of-adventures",
-    "donatov.net/cp-cod-mobile",
-    "donatov.net/dead-by-daylight",
-    "donatov.net/epic-seven",
-    "donatov.net/fc-mobile",
-    "donatov.net/feedback",
-    "donatov.net/fortnite-vbucks",
-    "donatov.net/free-fire-diamonds",
-    "donatov.net/genshin-impact-battlepass",
-    "donatov.net/genshin-impact-primogems",
-    "donatov.net/giveaway",
-    "donatov.net/grand-theft-auto-v",
-    "donatov.net/honkai-star-rail-gems",
-    "donatov.net/profile"
-  ],
-  "keysforgamers.com": [
-    "keysforgamers.com/auth/",
-    "keysforgamers.com/cashback/",
-    "keysforgamers.com/login",
-    "keysforgamers.com/release-",
-    "keysforgamers.com/ru/buy-",
-    "keysforgamers.com/ru/products",
-    "keysforgamers.com/signup",
-    "keysforgamers.com/tickets"
-  ],
-  "libryonix.com": [
-    "libryonix.com/dashboard",
-    "libryonix.com/forgot-password",
-    "libryonix.com/login"
-  ],
-  "likeraptoreu.com": [
-    "likeraptoreu.com/auth",
-    "likeraptoreu.com/dashboard/"
-  ],
-  "newwave.travel": [
-    "newwave.travel/.*#order",
-    "newwave.travel/.*#rec",
-    "newwave.travel/.*-en",
-    "newwave.travel/.*/tproduct",
-    "newwave.travel/catamarans",
-    "newwave.travel/map",
-    "newwave.travel/route-",
-    "newwave.travel/speedboats",
-    "newwave.travel/yacht/tproduct/"
-  ],
-  "paygames.org": [
-    "paygames.org/catalog",
-    "paygames.org/pubg-mobile"
-  ],
-  "paytool.ru": [
-    "paytool.ru/akkaunt-playstation/",
-    "paytool.ru/apple/",
-    "paytool.ru/articles/",
-    "paytool.ru/chatgpt/",
-    "paytool.ru/fortnite/",
-    "paytool.ru/google-play/",
-    "paytool.ru/login",
-    "paytool.ru/ps-plus/",
-    "paytool.ru/ps-store/",
-    "paytool.ru/roblox/",
-    "paytool.ru/sitemap",
-    "paytool.ru/steam/",
-    "paytool.ru/xbox-game-pass/",
-    "paytool.ru/xbox/"
-  ],
-  "playerok.com": [
-    "playerok.com/giveaways",
-    "playerok.com/profile/auth"
-  ],
-  "rushb.ru": [
-    "rushb.ru/account/",
-    "rushb.ru/blog/",
-    "rushb.ru/login/",
-    "rushb.ru/topup/"
-  ],
-  "steambalance.cc": [
-    "steambalance.cc/sale",
-    "steambalance.cc/services/",
-    "steambalance.cc/vacancies"
-  ],
-  "topit.store": [
-    "topit.store/games"
-  ],
-  "valutix.kz": [
-    "valutix.kz/authors/",
-    "valutix.kz/blog/",
-    "valutix.kz/oplata-zarubezhnih-servisov/",
-    "valutix.kz/otzivi/"
-  ],
-  "visualiqa.com": [
-    "visualiqa.com/account/",
-    "visualiqa.com/forgot-password",
-    "visualiqa.com/login",
-    "visualiqa.com/photos?category="
-  ]
+    "": [],
+    "aiventrue.com": [
+        "/dashboard",
+        "/login"
+    ],
+    "creamflowers.com": [
+        "/alstromeriya\\-",
+        "/buket\\-iz\\-",
+        "/eustoma\\-",
+        "/gerbera\\-",
+        "/index\\.php\\?route=product/",
+        "/khrizantema\\-",
+        "/khrizantema/",
+        "/korzina\\-",
+        "/roza\\-",
+        "/roza/",
+        "/upakovka\\-dlya\\-tsvetov\\-i\\-podarkov/"
+    ],
+    "donatov.net": [
+        "/ace\\-racer",
+        "/arena\\-breakout\\-bonds",
+        "/arena\\-breakout\\-infinite",
+        "/arknights\\-endfield",
+        "/asphalt9\\-login",
+        "/blood\\-strike\\-donate",
+        "/brawl\\-stars\\-gems",
+        "/clash\\-of\\-clans\\-russia",
+        "/clash\\-royale\\-russia",
+        "/cookie\\-run\\-crumble",
+        "/cookie\\-run\\-kingdom",
+        "/cookie\\-run\\-rower\\-of\\-adventures",
+        "/cp\\-cod\\-mobile",
+        "/dead\\-by\\-daylight",
+        "/epic\\-seven",
+        "/fc\\-mobile",
+        "/feedback",
+        "/fortnite\\-vbucks",
+        "/free\\-fire\\-diamonds",
+        "/genshin\\-impact\\-battlepass",
+        "/genshin\\-impact\\-primogems",
+        "/giveaway",
+        "/grand\\-theft\\-auto\\-v",
+        "/honkai\\-star\\-rail\\-gems",
+        "/profile"
+    ],
+    "keysforgamers.com": [
+        "/auth/",
+        "/cashback/",
+        "/login",
+        "/release\\-",
+        "/ru/buy\\-",
+        "/ru/products",
+        "/signup",
+        "/tickets"
+    ],
+    "libryonix.com": [
+        "/dashboard",
+        "/forgot\\-password",
+        "/login"
+    ],
+    "likeraptoreu.com": [
+        "/auth",
+        "/dashboard/"
+    ],
+    "newwave.travel": [
+        "/.*\\#order",
+        "/.*\\#rec",
+        "/.*\\-en",
+        "/.*/tproduct",
+        "/catamarans",
+        "/map",
+        "/route\\-",
+        "/speedboats",
+        "/yacht/tproduct/"
+    ],
+    "paygames.org": [
+        "/catalog",
+        "/pubg\\-mobile"
+    ],
+    "paytool.ru": [
+        "/akkaunt\\-playstation/",
+        "/apple/",
+        "/articles/",
+        "/chatgpt/",
+        "/fortnite/",
+        "/google\\-play/",
+        "/login",
+        "/ps\\-plus/",
+        "/ps\\-store/",
+        "/roblox/",
+        "/sitemap",
+        "/steam/",
+        "/xbox\\-game\\-pass/",
+        "/xbox/"
+    ],
+    "playerok.com": [
+        "/giveaways",
+        "/profile/auth",
+        "/products/",
+        "/steam/"
+    ],
+    "rushb.ru": [
+        "/account/",
+        "/blog/",
+        "/login/",
+        "/topup/"
+    ],
+    "steambalance.cc": [
+        "/sale",
+        "/services/",
+        "/vacancies"
+    ],
+    "topit.store": [
+        "/games"
+    ],
+    "valutix.kz": [
+        "/authors/",
+        "/blog/",
+        "/oplata\\-zarubezhnih\\-servisov/",
+        "/otzivi/"
+    ],
+    "visualiqa.com": [
+        "/account/",
+        "/forgot\\-password",
+        "/login",
+        "/photos"
+    ]
 }
