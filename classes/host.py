@@ -27,7 +27,8 @@ from classes.result.contains_user_agreement_result import ContainsUserAgreementR
 from utils.domain_registry_date.get_rdap import get as get_domain_registry_date_rdap
 from utils.domain_registry_date.get_whois import get as get_domain_registry_date_whois
 from utils.domain_registry_date.get_whois_ru import get as get_domain_registry_date_whois_ru
-from utils.resolve_dns import resolve_dns
+from utils.dns.resolve_dns_asyncresolver import resolve as resolve_with_dns_asyncresolver
+from utils.dns.resolve_dns_socket import resolve as resolve_with_socket
 
 __all__ = ['Host']
 
@@ -58,6 +59,7 @@ class Host:
         self._pages: list[Page] = []
         self._downloads: list[Download] = []
         self._links: list[Link] = []
+        self._outcomes: dict[str, Union[PageResponse, DownloadResponse, InvalidResponse]] = {}
 
         Host._instances.append(self)
 
@@ -80,6 +82,9 @@ class Host:
                 read if (read := link.read())[1] is not None \
                     else await link.get()
 
+            if response is not None:
+                self._outcomes[link.url] = response
+
             discovered[link] = True
             counter += isinstance(link, Page | Download)
 
@@ -92,16 +97,12 @@ class Host:
             elif isinstance(link, Download) and read[1] is not None:
                 logger.info(f'{counter}: Хост {self.hostname} | URL {link.url} | Успешное чтение файла')
 
-            if not isinstance(response, PageResponse):
+            if not isinstance(link, Page):
                 continue
 
             page: Page = link
             candidates: dict[Link, bool] = dict.fromkeys(
-                (
-                    link
-                    for url in page.links_in_page_bidirectional
-                    if discovered.get(link := Link(url, self), None) is None
-                ),
+                (Link(url, self) for url in page.links_in_page_bidirectional),
                 True
             )
             queue.extend(candidates)
@@ -180,7 +181,10 @@ class Host:
 
     async def resolve_dns(self) -> None:
         logger.info(f'Определение IPv4 хоста {self.hostname}')
-        self.ip = await resolve_dns(self.hostname)
+
+        self.ip = await resolve_with_dns_asyncresolver(self.hostname) or \
+                  await resolve_with_socket(self.hostname)
+
         if not self.ip:
             logger.warning(f'Не удалось определить IPv4 хоста {self.hostname}')
 
@@ -360,7 +364,7 @@ class Host:
 
         workbook = Workbook()
         sheet = workbook.active
-        sheet.freeze_panes = 'B1'
+        sheet.freeze_panes = 'C4'
         edge = Side(style = 'thin', color = 'FF000000')
         border = Border(left = edge, right = edge, top = edge, bottom = edge)
         for row in sheet.iter_rows(min_row = 1, max_row = max(3, len(cls._instances) + 3), max_col = 26):
@@ -415,8 +419,21 @@ class Host:
         for col, width in enumerate(widths, start = 1):
             sheet.column_dimensions[get_column_letter(col)].width = width
 
-        broken_sheet = workbook.create_sheet('Нерабочие страницы')
-        broken_host_col = 0
+        def resource_sheet(title, headers):
+            resource = workbook.create_sheet(title)
+            resource.append(headers)
+            resource.freeze_panes = 'C2'
+            for col, width in enumerate((40, 28, 65, 65, 20, 24)[:len(headers)], start = 1):
+                resource.column_dimensions[get_column_letter(col)].width = width
+                resource.cell(1, col).font = Font(name = 'Calibri', size = 11, bold = True)
+            return resource
+
+        broken_sheet = resource_sheet('Нерабочие ссылки', ['Компания', 'Хост', 'Ссылка на ресурс',
+                                                           'Причина провала получения ответа на запрос'])
+        links_sheet = resource_sheet('Обнаруженные ссылки',
+                                     ['Компания', 'Хост', 'Изначальная ссылка', 'Финальная ссылка', 'Вид ссылки',
+                                      'Внешняя/внутренняя ссылка'])
+        workbook.move_sheet(links_sheet, offset = -1)
 
         for row, host in enumerate(cls._instances, start = 4):
             agreement = host.contains_user_agreement
@@ -432,15 +449,22 @@ class Host:
             working_count = sum(response is not None and response.ok is True for _, response in page_responses)
             status = ('частично' if working_count and broken_urls else 'рабочие' if working_count
             else 'нерабочие' if broken_urls else 'нет данных')
-            if broken_urls:
-                broken_host_col += 1
-                header = broken_sheet.cell(1, broken_host_col, host.hostname)
-                header.hyperlink = f'https://{host.hostname}/'
-                header.font = Font(name = 'Calibri', size = 11, bold = True)
-                broken_sheet.column_dimensions[get_column_letter(broken_host_col)].width = 45
-                for broken_row, url in enumerate(broken_urls, start = 2):
-                    cell = broken_sheet.cell(broken_row, broken_host_col, url)
-                    cell.hyperlink = url
+            for link in host._links:
+                outcome = host._outcomes.get(link.url)
+                final_url = outcome.final_url if isinstance(outcome,
+                                                            (PageResponse, DownloadResponse, InvalidResponse)) else ''
+                external = (not host.owns_url(link.url) or
+                            bool(final_url and not host.owns_url(final_url)) or
+                            isinstance(outcome, InvalidResponse) and outcome.reason == 'external')
+                kind = 'Страница' if isinstance(link, Page) else 'Документ' if isinstance(link,
+                                                                                          Download) else 'Неизвестно'
+                links_sheet.append([host.company, host.hostname, link.url, final_url, kind,
+                                    'Внешняя' if external else 'Внутренняя'])
+                if isinstance(outcome, InvalidResponse) and outcome.reason in ('error', 'timeout'):
+                    reason = 'Таймаут' if outcome.reason == 'timeout' else outcome.detail or 'Ошибка запроса'
+                    broken_sheet.append([host.company, host.hostname, link.url, reason])
+                elif isinstance(outcome, PageResponse) and not outcome.ok:
+                    broken_sheet.append([host.company, host.hostname, link.url, f'HTTP {outcome.status_code}'])
             values = [host.company, host.hostname, host.ip,
                       status,
                       'есть' if copyright_result.result == 'Содержит' else 'отсутствует',
@@ -471,7 +495,7 @@ class Host:
                 if col in (8, 10, 13, 16, 19, 21) and value:
                     cell.hyperlink = value
 
-            sheet.cell(row, 6).fill = green if host.registry_date else white
+            sheet.cell(row, 6).fill = white
 
             # Задаем исходный цвет сразу, а правила ниже обновят его при изменении результата.
             for col in (4, 5, 7, 9, 12, 15, 18, 20):
@@ -482,6 +506,9 @@ class Host:
                 sheet.cell(row, col).fill = fill
                 if col >= 7:
                     sheet.cell(row, col + 1).fill = fill
+
+        broken_sheet.auto_filter.ref = f'A1:D{broken_sheet.max_row}'
+        links_sheet.auto_filter.ref = f'A1:F{links_sheet.max_row}'
 
         end = max(4, len(cls._instances) + 3)
 
@@ -523,9 +550,12 @@ class Host:
                     FormulaRule(formula = [f'${result_col}4="отсутствуют"'], fill = green)
                 )
 
-        sheet.conditional_formatting.add(
-            f'F4:F{end}', FormulaRule(formula = ['ISNUMBER($F4)'], fill = green)
-        )
+        for formula, fill in (
+                ('AND(ISNUMBER($F4),TODAY()-$F4<90)', red),
+                ('AND(ISNUMBER($F4),TODAY()-$F4>=90,TODAY()-$F4<365)', orange),
+                ('AND(ISNUMBER($F4),TODAY()-$F4>=365)', green),
+        ):
+            sheet.conditional_formatting.add(f'F4:F{end}', FormulaRule(formula = [formula], fill = fill))
         sheet.conditional_formatting.add(
             f'F4:F{end}', FormulaRule(formula = ['$F4="Нет данных"'], fill = white)
         )

@@ -12,7 +12,6 @@ from classes.link import Link
 from utils.contains_payment_rules import contains_payment_rules_text
 from utils.contains_user_agreement import contains_user_agreement_text
 
-
 from utils.find_requisites import find_requisites_text
 
 logger = logging.getLogger('logger.' + __name__)
@@ -70,6 +69,16 @@ class Download(Link):
         except Exception as e:
             logger.error(f'Ошибка Download().response: {e}')
             return None
+
+    @property
+    def is_external(self) -> bool:
+        return not self.host.owns_url(self.url) or \
+            not self.host.owns_url(self.response.final_url)
+
+    @property
+    def is_internal(self) -> bool:
+        return self.host.owns_url(self.url) and \
+            self.host.owns_url(self.response.final_url)
 
     @property
     def is_ok(self) -> bool:

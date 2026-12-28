@@ -12,7 +12,6 @@ LOGGER_FILE_HANDLER_PATH = Path(BASE_DIR, 'service.log').resolve()
 
 BROWSER_PROXIES = (
     {'server': 'http://127.0.0.1:50650'},  # Russia WARP
-    {'server': 'http://127.0.0.1:51150'},  # Finland WARP
     {'server': 'http://127.0.0.1:50550'},  # Netherlands Proton
     {'server': 'http://127.0.0.1:51250'},  # Russia
     # None  # Напрямую

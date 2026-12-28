@@ -62,7 +62,7 @@ async def main():
                     (
                         host.resolve_dns(),
                         host.get_registry_date(),
-                        host.load_links(max_pages = 50)
+                        host.load_links(max_pages = 200),
                     )
                 )
             )

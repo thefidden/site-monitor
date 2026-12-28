@@ -29,7 +29,7 @@ _HOST_TO_BROWSER_CONTEXT: dict[str, BrowserContext] = {}
 _HOST_TO_LOCK: dict[str, asyncio.Lock] = {}
 
 _needs_new_context = lambda response: \
-    isinstance(response, InvalidResponse) or \
+    isinstance(response, InvalidResponse) and response.reason in {'timeout', 'error'} or \
     isinstance(response, PageResponse) and not response.ok
 
 
@@ -69,6 +69,9 @@ def _with_attempts(func: callable):
             response: \
                 Union[PageResponse, DownloadResponse, InvalidResponse] \
                 = await func(url, host)
+
+            if isinstance(response, InvalidResponse) and response.reason == 'external':
+                return response
 
             if isinstance(response, DownloadResponse) or \
                     isinstance(response, PageResponse) and response.ok:
@@ -237,6 +240,9 @@ def _with_browser_tab(func: callable):
                 download: Download = await asyncio.wait_for(download_future, timeout = 15)
             except asyncio.TimeoutError:
                 return InvalidResponse(reason = 'timeout')
+            if not host_owns_url(download.url, host):
+                await download.cancel()
+                return InvalidResponse(reason = 'external', final_url = download.url)
             suggested_filename = download.suggested_filename.replace('\\', '/').rsplit('/', 1)[-1]
             extension = PurePosixPath(suggested_filename).suffix.lower()
 
@@ -247,7 +253,8 @@ def _with_browser_tab(func: callable):
             return DownloadResponse(
                 initial_url = url,
                 final_url = download.url,
-                text = '' if extension not in DOWNLOAD_ALLOWED_EXTENSIONS else await process_document_download(download)
+                text = '' if extension not in DOWNLOAD_ALLOWED_EXTENSIONS else \
+                    await process_document_download(download),
             )
 
         finally:
@@ -277,11 +284,11 @@ def _with_exception_handler(func: callable):
                 logger.info(f'URL {url} | Начало загрузки файла')
                 return DOWNLOAD_STARTED
             logger.error(f'URL {url} | {e}')
-            return InvalidResponse(reason = 'error')
+            return InvalidResponse(reason = 'error', detail = str(e))
 
         except Exception as e:
             logger.error(f'URL {url} | {e}')
-            return InvalidResponse(reason = 'error')
+            return InvalidResponse(reason = 'error', detail = str(e))
 
     return wrapper
 
@@ -294,12 +301,16 @@ def _with_exception_handler(func: callable):
 @_with_browser_tab_limit
 @_with_browser_tab
 @_with_exception_handler
-async def get(tab: Page, url: str, host: str) -> PageResponse:
+async def get(tab: Page, url: str, host: str) -> Union[PageResponse, InvalidResponse]:
     async def abort_route(route: Route) -> None:
         await route.abort()
 
     await tab.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,mp4,exe}", abort_route)
     response = await tab.goto(url, wait_until = "domcontentloaded", timeout = 15000)
+
+    if not host_owns_url(tab.url, host):
+        logger.info(f'URL {url} | Перенаправление на внешний источник, остановка загрузки: {tab.url}')
+        return InvalidResponse(reason = 'external', final_url = tab.url)
 
     logger.info(f'URL {url} | HTTP-статус: {response.status}')
 
@@ -313,13 +324,19 @@ async def get(tab: Page, url: str, host: str) -> PageResponse:
         except:
             pass
 
+    base_url = await tab.evaluate('document.baseURI')
+    if not host_owns_url(tab.url, host):
+        logger.info(f'URL {url} | Перенаправление на внешний источник, остановка загрузки: {tab.url}')
+        return InvalidResponse(reason = 'external', final_url = tab.url)
+
     return PageResponse(
         status_code = response.status,
         ok = response.ok,
-        base_url = await tab.evaluate('document.baseURI'),
+        base_url = base_url,
         initial_url = url,
-        final_url = response.url,
-        html = await tab.content()
+        final_url = tab.url,
+        html = await tab.content(),
+        headers = response.headers
     )
 
 

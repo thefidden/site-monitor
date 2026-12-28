@@ -43,6 +43,11 @@
     "paytool.ru": [
         "a.MuiBox-root"
     ],
+    "playerok.com": [
+        "div[data-id] > a[href]",
+        "li.swiper-slide a[href]",
+        "a[href^='/products/']"
+    ],
     "playerkov.com": [
         "div.swiper"
     ]

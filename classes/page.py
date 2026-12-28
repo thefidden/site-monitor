@@ -112,6 +112,8 @@ class Page(Link):
 
         for selector in self.host.css_selector_blacklist:
             for item in soup.select(selector):
+                if (href := item.attrs.get('href', None)) is not None:
+                    logger.info(f'URL {Link(href, self.host).url} | Пропуск CSS-селектора из черного списка')
                 item.decompose()
 
         tags: deque[Tag] = deque(soup.select("a[href], div[href], div[data-download-url]"))
@@ -134,6 +136,16 @@ class Page(Link):
                 popleft = not popleft
 
         return result
+
+    @property
+    def is_external(self) -> bool:
+        return not self.host.owns_url(self.url) or \
+            not self.host.owns_url(self.response.final_url)
+
+    @property
+    def is_internal(self) -> bool:
+        return self.host.owns_url(self.url) and \
+            self.host.owns_url(self.response.final_url)
 
     @property
     def is_ok(self) -> bool:
@@ -186,7 +198,8 @@ class Page(Link):
                 'base_url': response.base_url,
                 'initial_url': response.initial_url,
                 'final_url': response.final_url,
-                'html': response.html
+                'html': response.html,
+                'headers': response.headers
             }
 
             file.parent.mkdir(parents = True, exist_ok = True)

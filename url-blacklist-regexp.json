@@ -98,7 +98,13 @@
         "/giveaways",
         "/profile/auth",
         "/products/",
-        "/steam/"
+        "/steam/",
+        "/apple/",
+        "/roblox/",
+        "/playstation/",
+        "/path\\-of\\-exile\\-2/",
+        "/tiktok/",
+        "/pubg\\-mobile/"
     ],
     "rushb.ru": [
         "/account/",
