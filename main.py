@@ -74,6 +74,7 @@ async def main():
 
         except Exception as e:
             logger.exception(f'Ошибка выполнения программы: {e}')
+            return await main()
 
         finally:
             var.PLAYWRIGHT = None

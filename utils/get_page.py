@@ -94,12 +94,8 @@ def _with_browser_context(func: callable):
     async def wrapper(url: str, host: str) \
             -> Union[PageResponse, DownloadResponse, InvalidResponse]:
 
-        async def new_context(new_proxy: bool = True):
-            if _HOST_TO_BROWSER_CONTEXT.get(host, None) is not None:
-                await _HOST_TO_BROWSER_CONTEXT[host].close()
-
-            proxy_index = _HOST_TO_PROXY_INDEX[host] = \
-                (_HOST_TO_PROXY_INDEX.get(host, 0) + new_proxy) % len(BROWSER_PROXIES)
+        async def new_context():
+            proxy_index = _HOST_TO_PROXY_INDEX.setdefault(host, 0)
             proxy = BROWSER_PROXIES[proxy_index]
             user_agent = UserAgent(browsers = ['Chrome'], platforms = ['desktop']).random
 
@@ -135,9 +131,6 @@ def _with_browser_context(func: callable):
                 ]
             )
 
-            if new_proxy:
-                logger.info(f'Смена прокси для {host}: {proxy}')
-
         host_key = host.rstrip(".").encode("idna").decode("ascii").lower()
         lock = _HOST_TO_LOCK.setdefault(host_key, asyncio.Lock())
 
@@ -145,20 +138,31 @@ def _with_browser_context(func: callable):
             async with BROWSER_CONTEXT_NUMBER_LIMIT:
                 try:
                     if _HOST_TO_BROWSER_CONTEXT.get(host, None) is None:
-                        await new_context(new_proxy = False)
+                        await new_context()
 
                     response: \
                         Union[PageResponse, DownloadResponse, InvalidResponse] \
                         = await func(url, host)
 
-                    if _needs_new_context(response):
-                        await new_context(new_proxy = True)
+                except PlaywrightTimeoutError as e:
+                    logger.error(f'URL {url} | Таймаут Playwright: {e}')
+                    response = InvalidResponse(reason = 'timeout', detail = str(e))
 
-                    return response
+                except PlaywrightError as e:
+                    logger.error(f'URL {url} | Ошибка Playwright: {e}')
+                    response = InvalidResponse(reason = 'error', detail = str(e))
 
                 finally:
                     if (context := _HOST_TO_BROWSER_CONTEXT.pop(host, None)) is not None:
-                        await context.close()
+                        try:
+                            await context.close()
+                        except PlaywrightError as e:
+                            logger.warning(f'URL {url} | Не удалось закрыть контекст: {e}')
+
+                if _needs_new_context(response):
+                    _HOST_TO_PROXY_INDEX[host] = (_HOST_TO_PROXY_INDEX.get(host, 0) + 1) % len(BROWSER_PROXIES)
+
+                return response
 
     return wrapper
 
@@ -238,11 +242,14 @@ def _with_browser_tab(func: callable):
 
             try:
                 download: Download = await asyncio.wait_for(download_future, timeout = 15)
+
             except asyncio.TimeoutError:
                 return InvalidResponse(reason = 'timeout')
+
             if not host_owns_url(download.url, host):
                 await download.cancel()
                 return InvalidResponse(reason = 'external', final_url = download.url)
+
             suggested_filename = download.suggested_filename.replace('\\', '/').rsplit('/', 1)[-1]
             extension = PurePosixPath(suggested_filename).suffix.lower()
 

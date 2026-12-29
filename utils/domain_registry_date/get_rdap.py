@@ -13,10 +13,10 @@ logger = logging.getLogger('logger.' + __name__)
 
 __all__ = ['get']
 
-_SEMAPHORE = asyncio.Semaphore(1)
 _ATTEMPTS = 3
-_SLEEP_MIN_TIME = 5
-_SLEEP_MAX_TIME = 7
+_SLEEP_TIME_MIN = 5
+_SLEEP_TIME_MAX = 7
+_SEMAPHORE = asyncio.Semaphore(1)
 
 
 def _with_semaphore(func: callable):
@@ -45,7 +45,7 @@ def _with_sleep(func: callable):
     async def wrapper(domain: str) -> Optional[date]:
         result: Optional[date] = await func(domain)
 
-        sleep_time = random.uniform(_SLEEP_MIN_TIME, _SLEEP_MAX_TIME)
+        sleep_time = random.uniform(_SLEEP_TIME_MIN, _SLEEP_TIME_MAX)
         await asyncio.sleep(sleep_time)
 
         return result

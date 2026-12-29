@@ -191,9 +191,9 @@ class Host:
     async def get_registry_date(self) -> None:
         logger.info(f'Определение даты регистрации хоста {self.hostname}')
 
-        self.registry_date = await get_domain_registry_date_whois_ru(self.hostname) or \
-                             await get_domain_registry_date_whois(self.hostname) or \
-                             await get_domain_registry_date_rdap(self.hostname)
+        self.registry_date = await get_domain_registry_date_whois(self.hostname) or \
+                             await get_domain_registry_date_rdap(self.hostname) or \
+                             await get_domain_registry_date_whois_ru(self.hostname)
 
         if not self.registry_date:
             logger.warning(f'Не удалось определить дату регистрации домена {self.hostname}')
