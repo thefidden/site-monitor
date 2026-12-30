@@ -7,7 +7,7 @@ from functools import wraps
 
 __all__ = ['resolve']
 
-_SEMAPHORE = asyncio.Semaphore(1)
+_LOCK = asyncio.Lock()
 _ATTEMPTS = 5
 _SLEEP_MIN_SEC = 0.5
 _SLEEP_MAX_SEC = 0.75
@@ -15,12 +15,12 @@ _SLEEP_MAX_SEC = 0.75
 logger = logging.getLogger('logger.' + __name__)
 
 
-def _with_resolve_limit(func):
+def _with_lock(func):
     """Ограничить кол-во одновременных запросов к резолверу DNS"""
 
     @wraps(func)
     async def wrapper(domain: str) -> str:
-        async with _SEMAPHORE:
+        async with _LOCK:
             return await func(domain)
 
     return wrapper
@@ -69,7 +69,7 @@ def _with_exception_handler(func: callable):
 
 
 @_with_attempts
-@_with_resolve_limit
+@_with_lock
 @_with_sleep
 @_with_exception_handler
 async def resolve(domain: str) -> str:

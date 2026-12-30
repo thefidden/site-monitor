@@ -14,13 +14,13 @@ __all__ = ['get']
 _ATTEMPTS = 3
 _SLEEP_TIME_MIN = 5
 _SLEEP_TIME_MAX = 7
-_SEMAPHORE = asyncio.Semaphore(1)
+_LOCK = asyncio.Lock()
 
 
-def _with_semaphore(func: callable):
+def _with_lock(func: callable):
     @wraps(func)
     async def wrapper(domain: str) -> Optional[date]:
-        async with _SEMAPHORE:
+        async with _LOCK:
             return await func(domain)
 
     return wrapper
@@ -84,7 +84,7 @@ def extract_date_html(html: str) -> Optional[date]:
         return None
 
 
-@_with_semaphore
+@_with_lock
 @_with_sleep
 @_with_exception_handler
 async def get(domain: str) -> Optional[date]:

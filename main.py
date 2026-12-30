@@ -5,7 +5,6 @@ import argparse
 from typing import Optional
 from playwright.async_api import async_playwright
 
-import var
 import const
 from const import *
 from classes.host import Host
@@ -193,22 +192,21 @@ async def main(argv: Optional[list[str]] = None) -> None:
     setup_logger()
     parse_args(argv)
 
-    async with async_playwright() as playwright:
-        var.PLAYWRIGHT = playwright
+    try:
+        match const.MODE:
+            case 'aggressive':
+                await scan_aggressive()
+            case 'passive':
+                await scan_passive()
 
-        try:
-            match const.MODE:
-                case 'aggressive':
-                    await scan_aggressive()
-                case 'passive':
-                    await scan_passive()
+    except Exception as e:
+        logger.exception(f'Ошибка выполнения программы: {e}')
+        return await main(argv)
 
-        except Exception as e:
-            logger.exception(f'Ошибка выполнения программы: {e}')
-            return await main(argv)
-
-        finally:
-            var.PLAYWRIGHT = None
+    finally:
+        if const.PLAYWRIGHT is not None:
+            await const.PLAYWRIGHT.stop()
+            const.PLAYWRIGHT = None
 
 
 if __name__ == "__main__":

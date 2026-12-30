@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import random
+import playwright
 from functools import wraps
 from pathlib import Path, PurePosixPath
 from typing import Union
@@ -9,7 +10,6 @@ from playwright.async_api._generated import Page
 from playwright.async_api import BrowserContext, Route, Error as PlaywrightError, \
     TimeoutError as PlaywrightTimeoutError, Download
 
-import var
 import const
 from classes.response.download_response import DownloadResponse
 from classes.response.invalid_response import InvalidResponse
@@ -20,6 +20,8 @@ from utils.utils import process_document_download, host_owns_url
 logger = logging.getLogger('logger.' + __name__)
 
 __all__ = ['get']
+
+_PLAYWRIGHT_LOCK = asyncio.Lock()
 
 _HOST_TO_BROWSER_TAB_NUMBER_LIMIT: dict[str, asyncio.Semaphore] = {}
 _HOST_TO_FREQUENCY_LIMIT: dict[str, asyncio.Semaphore] = {}
@@ -87,6 +89,21 @@ def _with_attempts(func: callable):
     return wrapper
 
 
+def _with_playwright(func: callable):
+    """Запустить и использовать экземпляр `Playwright`"""
+
+    @wraps(func)
+    async def wrapper(url: str, host: str) \
+            -> Union[PageResponse, DownloadResponse, InvalidResponse]:
+        async with _PLAYWRIGHT_LOCK:
+            if const.PLAYWRIGHT is None:
+                const.PLAYWRIGHT = await playwright.async_api.async_playwright().start()
+
+        return await func(url, host)
+
+    return wrapper
+
+
 def _with_browser_context(func: callable):
     """Назначить хосту его контекст браузера"""
 
@@ -102,7 +119,7 @@ def _with_browser_context(func: callable):
             user_data_dir = Path(const.USER_PROFILES_DIR, host)
             user_data_dir.mkdir(exist_ok = True, parents = True)
 
-            _HOST_TO_BROWSER_CONTEXT[host] = await var.PLAYWRIGHT.chromium.launch_persistent_context(
+            _HOST_TO_BROWSER_CONTEXT[host] = await const.PLAYWRIGHT.chromium.launch_persistent_context(
                 user_data_dir,
                 service_workers = 'block',
                 proxy = proxy,
@@ -302,6 +319,7 @@ def _with_exception_handler(func: callable):
 
 @_with_url_filter
 @_with_attempts
+@_with_playwright
 @_with_browser_context
 @_with_host_tab_limit
 @_with_host_frequency_limit

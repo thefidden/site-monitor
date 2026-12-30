@@ -1,8 +1,11 @@
 import asyncio
 
-from typing import Literal
+from typing import Literal, Optional
 
 from pathlib import Path
+from playwright.async_api import Playwright
+
+PLAYWRIGHT: Optional[Playwright] = None
 
 BASE_DIR = Path.cwd().resolve()
 USER_PROFILES_DIR = Path(BASE_DIR, 'user-profile').resolve()

@@ -12,16 +12,16 @@ logger = logging.getLogger('logger.' + __name__)
 
 __all__ = ['get']
 
-_SEMAPHORE = asyncio.Semaphore(1)
+_LOCK = asyncio.Lock()
 _ATTEMPTS = 3
 _SLEEP_MIN_TIME = 5
 _SLEEP_MAX_TIME = 7
 
 
-def _with_semaphore(func: callable):
+def _with_lock(func: callable):
     @wraps(func)
     async def wrapper(domain: str) -> Optional[date]:
-        async with _SEMAPHORE:
+        async with _LOCK:
             return await func(domain)
 
     return wrapper
@@ -64,7 +64,7 @@ def _with_exception_handler(func: callable):
     return wrapper
 
 
-@_with_semaphore
+@_with_lock
 # @_with_attempts
 @_with_sleep
 @_with_exception_handler
