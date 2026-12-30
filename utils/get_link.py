@@ -1,16 +1,16 @@
+import asyncio
 import logging
 import random
 from functools import wraps
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Union
-
 from fake_useragent import UserAgent
 from playwright.async_api._generated import Page
 from playwright.async_api import BrowserContext, Route, Error as PlaywrightError, \
     TimeoutError as PlaywrightTimeoutError, Download
 
 import var
-from const import *
+import const
 from classes.response.download_response import DownloadResponse
 from classes.response.invalid_response import InvalidResponse
 from classes.response.page_response import PageResponse
@@ -40,7 +40,7 @@ def _with_url_filter(func: callable):
     async def wrapper(url: str, host: str) \
             -> Union[PageResponse, DownloadResponse, InvalidResponse]:
 
-        if is_blacklisted(url, host):
+        if const.WITH_URL_BLACKLIST and is_blacklisted(url, host):
             logger.info(f'URL {url} | Пропуск ссылки из черного списка')
             return InvalidResponse(reason = 'blacklisted')
 
@@ -61,7 +61,7 @@ def _with_attempts(func: callable):
     async def wrapper(url: str, host: str) \
             -> Union[PageResponse, DownloadResponse, InvalidResponse]:
 
-        attempts, attempt = GET_PAGE_ATTEMPTS, -1
+        attempts, attempt = const.GET_LINK_ATTEMPTS, -1
 
         while (attempt := attempt + 1) < attempts:
             logger.info(f'URL {url} | Попытка {attempt + 1}')
@@ -78,7 +78,7 @@ def _with_attempts(func: callable):
                 return response
 
             elif isinstance(response, PageResponse) and not response.ok:
-                attempts = min(len(BROWSER_PROXIES), attempt + len(BROWSER_PROXIES))
+                attempts = min(len(const.BROWSER_PROXIES), attempt + len(const.BROWSER_PROXIES))
 
         else:
             logger.warning(f'URL {url} | Не удалось получить успешный ответ за {attempts} попыток')
@@ -96,10 +96,10 @@ def _with_browser_context(func: callable):
 
         async def new_context():
             proxy_index = _HOST_TO_PROXY_INDEX.setdefault(host, 0)
-            proxy = BROWSER_PROXIES[proxy_index]
+            proxy = const.BROWSER_PROXIES[proxy_index]
             user_agent = UserAgent(browsers = ['Chrome'], platforms = ['desktop']).random
 
-            user_data_dir = Path(USER_PROFILES_DIR, host)
+            user_data_dir = Path(const.USER_PROFILES_DIR, host)
             user_data_dir.mkdir(exist_ok = True, parents = True)
 
             _HOST_TO_BROWSER_CONTEXT[host] = await var.PLAYWRIGHT.chromium.launch_persistent_context(
@@ -135,7 +135,7 @@ def _with_browser_context(func: callable):
         lock = _HOST_TO_LOCK.setdefault(host_key, asyncio.Lock())
 
         async with lock:
-            async with BROWSER_CONTEXT_NUMBER_LIMIT:
+            async with const.BROWSER_CONTEXT_NUMBER_LIMIT:
                 try:
                     if _HOST_TO_BROWSER_CONTEXT.get(host, None) is None:
                         await new_context()
@@ -160,7 +160,7 @@ def _with_browser_context(func: callable):
                             logger.warning(f'URL {url} | Не удалось закрыть контекст: {e}')
 
                 if _needs_new_context(response):
-                    _HOST_TO_PROXY_INDEX[host] = (_HOST_TO_PROXY_INDEX.get(host, 0) + 1) % len(BROWSER_PROXIES)
+                    _HOST_TO_PROXY_INDEX[host] = (_HOST_TO_PROXY_INDEX.get(host, 0) + 1) % len(const.BROWSER_PROXIES)
 
                 return response
 
@@ -196,8 +196,8 @@ def _with_host_frequency_limit(func):
 
             if not _needs_new_context(response):
                 await asyncio.sleep(random.uniform(
-                    GET_PAGE_SLEEP_MIN_SEC,
-                    GET_PAGE_SLEEP_MAX_SEC
+                    const.GET_LINK_SLEEP_SEC_MIN,
+                    const.GET_LINK_SLEEP_SEC_MAX
                 ))
 
             return response
@@ -211,7 +211,7 @@ def _with_browser_tab_limit(func: callable):
     @wraps(func)
     async def wrapper(url: str, host: str) -> \
             Union[PageResponse, DownloadResponse, InvalidResponse]:
-        async with BROWSER_TAB_NUMBER_LIMIT:
+        async with const.BROWSER_TAB_NUMBER_LIMIT:
             return await func(url, host)
 
     return wrapper
@@ -234,10 +234,10 @@ def _with_browser_tab(func: callable):
 
         try:
             response: \
-                Union[PageResponse, DownloadResponse, DownloadStarted, InvalidResponse] \
+                Union[PageResponse, DownloadResponse, object, InvalidResponse] \
                 = await func(tab, url, host)
 
-            if response is not DOWNLOAD_STARTED:
+            if response is not const.DOWNLOAD_STARTED:
                 return response
 
             try:
@@ -253,14 +253,14 @@ def _with_browser_tab(func: callable):
             suggested_filename = download.suggested_filename.replace('\\', '/').rsplit('/', 1)[-1]
             extension = PurePosixPath(suggested_filename).suffix.lower()
 
-            if extension not in DOWNLOAD_ALLOWED_EXTENSIONS:
+            if extension not in const.DOWNLOAD_ALLOWED_EXTENSIONS:
                 await download.cancel()
                 logger.info(f'URL {url} | Неподдерживаемый формат: {extension}')
 
             return DownloadResponse(
                 initial_url = url,
                 final_url = download.url,
-                text = '' if extension not in DOWNLOAD_ALLOWED_EXTENSIONS else \
+                text = '' if extension not in const.DOWNLOAD_ALLOWED_EXTENSIONS else \
                     await process_document_download(download),
             )
 
@@ -278,7 +278,7 @@ def _with_browser_tab(func: callable):
 def _with_exception_handler(func: callable):
     @wraps(func)
     async def wrapper(tab: Page, url: str, host: str) \
-            -> Union[PageResponse, DownloadResponse, DownloadStarted, InvalidResponse]:
+            -> Union[PageResponse, DownloadResponse, object, InvalidResponse]:
         try:
             return await func(tab, url, host)
 
@@ -289,7 +289,7 @@ def _with_exception_handler(func: callable):
         except PlaywrightError as e:
             if 'Download is starting' in str(e):
                 logger.info(f'URL {url} | Начало загрузки файла')
-                return DOWNLOAD_STARTED
+                return const.DOWNLOAD_STARTED
             logger.error(f'URL {url} | {e}')
             return InvalidResponse(reason = 'error', detail = str(e))
 

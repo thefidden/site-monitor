@@ -11,7 +11,7 @@ from classes.response.download_response import DownloadResponse
 from classes.response.invalid_response import InvalidResponse
 from classes.response.page_response import PageResponse
 from const import *
-from utils.get_page import get
+from utils.get_link import get
 from utils.read_page import read
 from utils.url_blacklist import is_blacklisted
 

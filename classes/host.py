@@ -4,31 +4,30 @@ from collections import deque
 from datetime import date
 from datetime import datetime
 from io import StringIO
-from typing import Literal
 from typing import Optional, Union
 from urllib.parse import urlsplit
-
 from openpyxl import Workbook
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from const import *
+import const
 from classes.download import Download
 from classes.link import Link
 from classes.page import Page
 from classes.response.download_response import DownloadResponse
 from classes.response.invalid_response import InvalidResponse
 from classes.result.contains_company_name_result import ContainsCompanyNameResponse
-from classes.result.find_requisite_result import FindRequisiteResponse
 from classes.result.contains_copyright_result import ContainsCopyrightResponse
 from classes.result.contains_payment_rules_result import ContainsPaymentRulesResponse
 from classes.result.contains_user_agreement_result import ContainsUserAgreementResponse
+from classes.result.find_requisite_result import FindRequisiteResponse
+from const import *
+from utils.dns.resolve_dns_asyncresolver import resolve as resolve_with_dns_asyncresolver
+from utils.dns.resolve_dns_socket import resolve as resolve_with_socket
 from utils.domain_registry_date.get_rdap import get as get_domain_registry_date_rdap
 from utils.domain_registry_date.get_whois import get as get_domain_registry_date_whois
 from utils.domain_registry_date.get_whois_ru import get as get_domain_registry_date_whois_ru
-from utils.dns.resolve_dns_asyncresolver import resolve as resolve_with_dns_asyncresolver
-from utils.dns.resolve_dns_socket import resolve as resolve_with_socket
 
 __all__ = ['Host']
 
@@ -39,7 +38,7 @@ logger = logging.getLogger('logger.' + __name__)
 
 
 class Host:
-    _instances: list["Host"] = []
+    _instances: dict["Host", bool] = {}
 
     def __init__(
             self,
@@ -61,16 +60,16 @@ class Host:
         self._links: list[Link] = []
         self._outcomes: dict[str, Union[PageResponse, DownloadResponse, InvalidResponse]] = {}
 
-        Host._instances.append(self)
+        Host._instances[self] = True
 
-    async def load_links(self, max_pages: int = 50) -> None:
+    async def load_links(self) -> None:
         root: Link = Link(f"https://{self.hostname}/", self)
         queue: deque[Link] = deque([root])
 
         discovered: dict[Link, bool] = {}
         counter = 0
 
-        while counter < max_pages and len(queue):
+        while counter < const.MAX_LINKS_PER_WEBSITE and len(queue):
             link: Union[Link, Page, Download] = queue.popleft()
             response: Union[PageResponse, DownloadResponse, InvalidResponse]
             status: Literal['Success', 'Failure']
@@ -79,7 +78,7 @@ class Host:
                 continue
 
             link, response, status = \
-                read if (read := link.read())[1] is not None \
+                read if (read := link.read())[1] is not None and const.WITH_SAVED_DATA \
                     else await link.get()
 
             if response is not None:
@@ -435,7 +434,7 @@ class Host:
                                       'Внешняя/внутренняя ссылка'])
         workbook.move_sheet(links_sheet, offset = -1)
 
-        for row, host in enumerate(cls._instances, start = 4):
+        for row, host in enumerate(cls._instances.keys(), start = 4):
             agreement = host.contains_user_agreement
             payment = host.contains_payment_rules
             company = host.contains_company_name

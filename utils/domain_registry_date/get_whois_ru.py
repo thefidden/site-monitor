@@ -6,7 +6,7 @@ from functools import wraps
 from typing import Optional
 from bs4 import BeautifulSoup
 
-from utils.get_page import get as get_page
+from utils.get_link import get as get_page
 from utils.utils import top_level_domain
 
 __all__ = ['get']
@@ -84,6 +84,9 @@ def extract_date_html(html: str) -> Optional[date]:
         return None
 
 
+@_with_semaphore
+@_with_sleep
+@_with_exception_handler
 async def get(domain: str) -> Optional[date]:
     domain = top_level_domain(domain)
     url = f'https://whois.ru/{domain}'

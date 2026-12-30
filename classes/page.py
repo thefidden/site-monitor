@@ -11,6 +11,7 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
+import const
 from const import *
 from classes.response.download_response import DownloadResponse
 from classes.response.invalid_response import InvalidResponse
@@ -20,7 +21,7 @@ from utils.contains_company_name import contains_company_name_html
 from utils.contains_payment_rules import contains_payment_rules_html
 from utils.contains_user_agreement import contains_user_agreement_html
 from utils.find_requisites import find_requisites_html
-from utils.get_page import get
+from utils.get_link import get
 
 logger = logging.getLogger('logger.' + __name__)
 
@@ -110,7 +111,7 @@ class Page(Link):
 
         soup = BeautifulSoup(response.html, "lxml")
 
-        for selector in self.host.css_selector_blacklist:
+        for selector in self.host.css_selector_blacklist * const.WITH_CSS_SELECTOR_BLACKLIST:
             for item in soup.select(selector):
                 if (href := item.attrs.get('href', None)) is not None:
                     logger.info(f'URL {Link(href, self.host).url} | Пропуск CSS-селектора из черного списка')
